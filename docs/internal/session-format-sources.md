@@ -868,6 +868,18 @@ fixtures retain this field; missing identities remain source-local.
   question, read from `questions[0].question`, and counts as confirmed.
   `TestClaudeAPIErrorSubtype` and `TestClassify` cover these cases.
 
+- **Vikunja task links (observed 2026-12-21):** Claude Code records a call to
+  an MCP server registered as `vikunja` as a `tool_use` named
+  `mcp__vikunja__<tool>` whose `input` holds the tool's arguments, and the
+  archive stores that input as `input_json`. In recent local transcripts the
+  write tools (`task_comments_create`, `task_comments_update`,
+  `task_comments_delete`, `tasks_update`, `task_assignees_create`,
+  `task_assignees_delete`) name their task as `task`, written as a number or a
+  numeric string; older `tasks_update` calls name it as `id`. For comment
+  tools `id` is the comment, so `internal/vikunja` reads `id` only for
+  `tasks_update`. The link is read from stored rows at query time; parsing is
+  unchanged. `TestTasksInToolCall` covers these shapes.
+
 ## OpenClaude (`openclaude`)
 
 - **Format:** OpenClaude JSONL with Claude-compatible message content and usage
@@ -2097,6 +2109,19 @@ fixtures retain this field; missing identities remain source-local.
   once and the turn then completes. Needs Attention therefore counts a
   `request_user_input_async` call after the last prompt of a completed turn
   as a confirmed question. `TestClassify` covers both cases.
+
+- **Vikunja task links (observed 2026-12-21):** Recent local Codex Desktop
+  rollouts run MCP tools from code mode: the archive stores the `exec`
+  `custom_tool_call` script, such as
+  `await tools.mcp__vikunja__task_comments_create({task: 42, comment: ...})`.
+  The rollout also writes an `event_msg` `item_completed` with an
+  `McpToolCall` item (`server`, `tool`, `arguments`), but the parser does not
+  store it, and storing it would change parser output. `internal/vikunja`
+  therefore reads literal `task` arguments (and `id` for `tasks_update`) from
+  the stored script, skipping string contents so comment text is never taken
+  for an argument; a task passed as a variable is not linked. All 409 such
+  calls sampled in a local archive passed a literal task number.
+  `TestTasksInToolCall` covers these shapes.
 
 ## TraeX (`traex`)
 

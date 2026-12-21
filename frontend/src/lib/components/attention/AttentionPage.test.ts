@@ -6,10 +6,12 @@ import type { AttentionItem, AttentionReport } from "../../api/attention.js";
 
 const mocks = vi.hoisted(() => ({
   getAttention: vi.fn(),
+  getVikunjaLinks: vi.fn(),
   navigateToSession: vi.fn(),
 }));
 
 vi.mock("../../api/attention.js", () => ({ getAttention: mocks.getAttention }));
+vi.mock("../../api/vikunja.js", () => ({ getVikunjaLinks: mocks.getVikunjaLinks }));
 
 vi.mock("../../stores/router.svelte.js", () => ({
   router: {
@@ -90,6 +92,7 @@ describe("AttentionPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getVikunjaLinks.mockResolvedValue({ base_url: "", titles: false, sessions: {} });
     localStorage.clear();
     setLocale("en");
   });
@@ -199,5 +202,38 @@ describe("AttentionPage", () => {
     component = mount(AttentionPage, { target: document.body });
 
     await vi.waitFor(() => expect(document.querySelectorAll("li")).toHaveLength(1));
+  });
+
+  it("shows the Vikunja tasks each session worked on", async () => {
+    mocks.getAttention.mockResolvedValue(report([question, finished]));
+    mocks.getVikunjaLinks.mockResolvedValue({
+      base_url: "https://tasks.example.test",
+      titles: true,
+      sessions: {
+        "codex:q1": [
+          {
+            task_id: 42,
+            sources: ["agent"],
+            url: "https://tasks.example.test/tasks/42",
+            title: "Release checklist",
+            done: false,
+          },
+        ],
+      },
+    });
+    component = mount(AttentionPage, { target: document.body });
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('a[href="https://tasks.example.test/tasks/42"]')).not.toBeNull(),
+    );
+    expect(mocks.getVikunjaLinks).toHaveBeenCalledWith(
+      ["codex:q1", "claude:s1"],
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    const [q, f] = [...document.querySelectorAll("li")];
+    const chip = q!.querySelector<HTMLAnchorElement>('a[target="_blank"]')!;
+    expect(chip.textContent!.replace(/\s+/g, " ").trim()).toBe("#42 Release checklist");
+    expect(chip.title).toBe("Open “Release checklist” (#42) in Vikunja");
+    expect(f!.querySelector('a[target="_blank"]')).toBeNull();
   });
 });

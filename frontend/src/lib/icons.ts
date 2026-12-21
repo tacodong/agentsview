@@ -47,6 +47,7 @@ export { default as LayoutGridIcon } from "@lucide/svelte/icons/layout-grid";
 export { default as LayoutListIcon } from "@lucide/svelte/icons/layout-list";
 export { default as LightbulbIcon } from "@lucide/svelte/icons/lightbulb";
 export { default as LinkIcon } from "@lucide/svelte/icons/link";
+export { default as ListTodoIcon } from "@lucide/svelte/icons/list-todo";
 export { default as ListCollapseIcon } from "@lucide/svelte/icons/list-collapse";
 export { default as LockIcon } from "@lucide/svelte/icons/lock";
 export { default as LogsIcon } from "@lucide/svelte/icons/logs";

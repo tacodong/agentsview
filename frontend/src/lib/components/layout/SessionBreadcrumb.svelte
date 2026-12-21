@@ -45,6 +45,8 @@
   import { m } from "../../i18n/index.js";
   import { failureMessage } from "../../utils/failure.js";
   import SessionPromptPicker from "./SessionPromptPicker.svelte";
+  import VikunjaTaskChips from "../vikunja/VikunjaTaskChips.svelte";
+  import { vikunjaLinks } from "../../stores/vikunjaLinks.svelte.js";
 
   interface Props {
     session: Session | undefined;
@@ -52,6 +54,11 @@
   }
 
   let { session, onBack }: Props = $props();
+
+  let taskLinks = $derived(session ? vikunjaLinks.get(session.id) : []);
+  $effect(() => {
+    if (session?.id) void vikunjaLinks.load([session.id]);
+  });
   let menuOpen = $state(false);
   let renaming = $state(false);
   let renameValue = $state("");
@@ -486,6 +493,11 @@
         {#if usageStats.hasStats}
           <span class="meta-group meta-stats">
             <SessionUsageStats usage={usageStats} />
+          </span>
+        {/if}
+        {#if taskLinks.length > 0}
+          <span class="meta-group meta-tasks">
+            <VikunjaTaskChips tasks={taskLinks} />
           </span>
         {/if}
         {#if session.health_grade || session.id}

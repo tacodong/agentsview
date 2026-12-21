@@ -18,6 +18,8 @@
   import { formatCount, formatRelativeTime } from "../../utils/format.js";
   import { LatestRead } from "../../utils/latest-read.js";
   import { isReviewed, loadReviewed, markReviewed, type ReviewedMarks } from "./reviewed.js";
+  import VikunjaTaskChips from "../vikunja/VikunjaTaskChips.svelte";
+  import { vikunjaLinks } from "../../stores/vikunjaLinks.svelte.js";
 
   /** How often the list refreshes while the page is open. */
   const REFRESH_MS = 30_000;
@@ -52,6 +54,12 @@
       if (!read.isCurrent(signal)) return;
       report = next;
       loadError = null;
+      // Refresh links with the list, so a task an agent just commented on
+      // shows up without reopening the page.
+      void vikunjaLinks.load(
+        next.items.map((item) => item.session_id),
+        { force: true, signal },
+      );
     } catch (e) {
       if (isAbortError(e) || !read.isCurrent(signal)) return;
       loadError = failureMessage(e);
@@ -230,6 +238,7 @@
                   <span class="attention-time">
                     {m.attention_last_activity({ time: formatRelativeTime(item.last_activity) })}
                   </span>
+                  <VikunjaTaskChips tasks={vikunjaLinks.get(item.session_id)} showTitles />
                   {#if reviewed}
                     <span class="attention-reviewed">{m.attention_reviewed()}</span>
                   {/if}

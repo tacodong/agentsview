@@ -1,0 +1,23 @@
+{
+  "vikunja_tasks": "Vikunja tasks",
+  "vikunja_open_task": "Open task #{id} in Vikunja",
+  "vikunja_open_task_titled": "Open “{title}” (#{id}) in Vikunja",
+  "vikunja_task_done": "done",
+  "vikunja_source_agent": "The agent changed this task through Vikunja",
+  "vikunja_source_manual": "Linked by hand",
+  "vikunja_link_task": "Link task",
+  "vikunja_link_placeholder": "Task number or URL",
+  "vikunja_link_submit": "Link",
+  "vikunja_link_cancel": "Cancel",
+  "vikunja_link_invalid": "Enter a task number, #number, or task URL",
+  "vikunja_link_failed": "Could not change the link: {error}",
+  "vikunja_unlink": "Remove the hand-made link to task #{id}",
+  "vikunja_show_sessions": "Sessions on this task",
+  "vikunja_hide_sessions": "Hide sessions",
+  "vikunja_sessions_loading": "Loading sessions...",
+  "vikunja_sessions_failed": "Could not load sessions: {error}",
+  "vikunja_sessions_truncated": "Only the newest sessions are shown",
+  "vikunja_this_session": "this session",
+  "vikunja_untitled_session": "Untitled session",
+  "vikunja_links_failed": "Could not load Vikunja task links: {error}"
+}

@@ -1349,6 +1349,7 @@ type Config struct {
 	ImageText            ImageTextConfig             `json:"image_text,omitempty" toml:"image_text"`
 	Integrations         IntegrationsConfig          `json:"integrations,omitempty" toml:"integrations"`
 	Insights             InsightsConfig              `json:"insights,omitempty" toml:"insights"`
+	Vikunja              VikunjaConfig               `json:"vikunja,omitempty" toml:"vikunja"`
 	Kata                 KataConfig                  `json:"-" toml:"kata"`
 	Friction             FrictionConfig              `json:"friction,omitempty" toml:"friction"`
 	Automated            AutomatedConfig             `json:"automated,omitempty" toml:"automated"`
@@ -2292,6 +2293,7 @@ func (c *Config) applyConfigTOML(data string) error {
 		ImageText                      ImageTextConfig        `toml:"image_text"`
 		Integrations                   IntegrationsConfig     `toml:"integrations"`
 		Insights                       InsightsConfig         `toml:"insights"`
+		Vikunja                        VikunjaConfig          `toml:"vikunja"`
 		Kata                           KataConfig             `toml:"kata"`
 		Friction                       FrictionConfig         `toml:"friction"`
 		Automated                      AutomatedConfig        `toml:"automated"`
@@ -2663,6 +2665,11 @@ func (c *Config) applyConfigTOML(data string) error {
 		c.Insights.DefaultAgent = strings.ToLower(
 			strings.TrimSpace(c.Insights.DefaultAgent),
 		)
+	}
+	if meta.IsDefined("vikunja") {
+		c.Vikunja = file.Vikunja
+		c.Vikunja.URL = strings.TrimSpace(c.Vikunja.URL)
+		c.Vikunja.Token = strings.TrimSpace(c.Vikunja.Token)
 	}
 	if meta.IsDefined("kata") {
 		mergeKataTOML(&c.Kata, file.Kata, meta)

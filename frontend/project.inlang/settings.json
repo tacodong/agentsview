@@ -10,6 +10,7 @@
     "pathPattern": [
       "./messages/attention/{locale}.json",
       "./messages/find/{locale}.json",
+      "./messages/vikunja/{locale}.json",
       "./messages/{locale}.json"
     ]
   }
