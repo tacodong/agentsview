@@ -10,6 +10,7 @@
     "pathPattern": [
       "./messages/attention/{locale}.json",
       "./messages/checkout/{locale}.json",
+      "./messages/fleet/{locale}.json",
       "./messages/find/{locale}.json",
       "./messages/{locale}.json"
     ]
