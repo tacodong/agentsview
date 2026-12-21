@@ -1118,6 +1118,38 @@ fixtures retain this field; missing identities remain source-local.
   `TestCodexRecordMirrorAfterCompactionCountsEachResponseOnce`, and
   `TestCodexPostCompactionIncrementalMatchesFullParse` cover these cases.
 
+- **Inherited usage on paginated rollouts (checked 2026-12-21 at
+  `57a86aa4a619b4df16421777106c529f88d16776`):** A revert page or a
+  referenced fork names its `history_base` and does not copy the base's
+  records. Resume and fork seed the session's token info from the base's last
+  `token_count`
+  ([resume](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L1944-L1949),
+  [fork](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L1990-L1995)), and
+  [`update_rate_limits`](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L6409-L6416)
+  and
+  [`set_total_tokens_full`](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L6446-L6453)
+  emit that info unchanged. So the rollout can open with a `token_count` that
+  repeats the base's last call and cumulative total before its own first
+  response, and the base has already counted that call. A read-only scan of
+  1,836 local rollouts found 161 with `history_base` (119 revert pages, 42
+  forks). 10 pages and 1 fork wrote such a `token_count`, one page had no
+  response of its own, and each such event came before the file's first model
+  output. No `token_count` after a file's first model output repeated one of
+  its base's. The parser treats a `token_count` in a rollout with
+  `history_base`, before that file's first model output item or usage record,
+  as inherited: it seeds the cumulative baseline and counts nothing. Model output is an assistant
+  `message`, `reasoning`, or a `*_call` item in the
+  [response schema](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/protocol/src/models.rs#L1141-L1427);
+  user, developer, and inter-agent messages and tool outputs are inputs.
+  Checkpoint flag bit 9 carries the open state across appends without a
+  checkpoint version change; older cursors decode it as closed. Rollouts
+  without `history_base` keep their first `token_count`. The same mechanism
+  causes [#3931](https://github.com/kenn-io/agentsview/issues/3931) for
+  paginated forks. This fork keeps upstream's data version, so existing
+  archives need one `agentsview source sync --full`.
+  `TestCodexPaginatedRolloutSkipsInheritedTokenCount` and
+  `TestCodexCursorStateCheckpointRoundTrip` cover this behavior.
+
 - **Archived shell argv:** Older Codex shell calls record `command` as an
   argument array, including `bash -lc` scripts. Commit links read these arrays
   as shell words. Data version 170 reparses Codex sources.
