@@ -1592,6 +1592,11 @@ const SourceSubtypeCodexPatchEvent = "codex_patch_event"
 // the session keeps its provider-owned session kind.
 const SourceSubtypeAcceptedPlan = "accepted_plan"
 
+// SourceSubtypeAPIError marks the notice Claude Code writes in place of a
+// model reply when a request fails (isApiErrorMessage: true), such as a rate
+// limit, a sign-in failure, or an unreachable API.
+const SourceSubtypeAPIError = "api_error"
+
 // Transcript fidelity values for ParsedSession.TranscriptFidelity. Empty
 // is treated as full (no degradation signalled).
 const (

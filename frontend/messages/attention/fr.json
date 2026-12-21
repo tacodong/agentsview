@@ -1,0 +1,49 @@
+{
+  "nav_attention": "À traiter",
+  "attention_title": "À traiter",
+  "attention_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sessions actives au cours de la dernière heure qui peuvent avoir besoin de vous. Les éléments confirmés reposent sur un enregistrement de l’agent ; les éléments déduits reposent sur le silence.",
+        "countPlural=other": "Sessions actives au cours des {countLabel} dernières heures qui peuvent avoir besoin de vous. Les éléments confirmés reposent sur un enregistrement de l’agent ; les éléments déduits reposent sur le silence."
+      }
+    }
+  ],
+  "attention_loading": "Chargement des sessions à traiter...",
+  "attention_empty": "Rien ne requiert votre attention",
+  "attention_empty_desc": "Les sessions qui vous posent une question, s’arrêtent sur une erreur, se taisent en plein tour ou terminent un tour apparaissent ici.",
+  "attention_refresh": "Actualiser",
+  "attention_show_reviewed": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Afficher {countLabel} vue",
+        "countPlural=other": "Afficher {countLabel} vues"
+      }
+    }
+  ],
+  "attention_mark_reviewed": "Marquer comme vue",
+  "attention_mark_reviewed_label": "Marquer comme vue : {title}",
+  "attention_reviewed": "Vue",
+  "attention_truncated": "Plus de sessions étaient actives qu’une vérification n’en couvre ; les plus anciennes ont été ignorées.",
+  "attention_untitled": "Session sans titre",
+  "attention_last_activity": "active {time}",
+  "attention_pending_tools": "En attente de {tools}",
+  "attention_kind_question": "Vous a posé une question",
+  "attention_kind_error": "Arrêtée sur une erreur",
+  "attention_kind_pending": "Attend peut-être une approbation",
+  "attention_kind_stalled": "Bloquée en plein tour",
+  "attention_kind_finished": "A terminé son tour",
+  "attention_evidence_confirmed": "Confirmé",
+  "attention_evidence_inferred": "Déduit",
+  "attention_signal_ask_user_question": "AskUserQuestion sans réponse",
+  "attention_signal_request_user_input": "request_user_input au dernier tour",
+  "attention_signal_api_error": "erreur d’API enregistrée",
+  "attention_signal_turn_complete": "l’agent a terminé son tour",
+  "attention_signal_tool_call_pending": "appel d’outil ou tour inachevé, silencieux",
+  "attention_signal_truncated": "la transcription s’arrête en plein enregistrement, silencieuse",
+  "attention_signal_tool_result_last": "le dernier enregistrement est un résultat d’outil, silencieux"
+}

@@ -1,0 +1,49 @@
+{
+  "nav_attention": "Needs Attention",
+  "attention_title": "Needs attention",
+  "attention_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sessions active in the last {countLabel} hour that may need you. Confirmed items rest on a record the agent wrote; inferred items rest on silence.",
+        "countPlural=other": "Sessions active in the last {countLabel} hours that may need you. Confirmed items rest on a record the agent wrote; inferred items rest on silence."
+      }
+    }
+  ],
+  "attention_loading": "Loading sessions that need attention...",
+  "attention_empty": "Nothing needs you right now",
+  "attention_empty_desc": "Sessions that ask you a question, stop on an error, go quiet mid-turn, or finish a turn appear here.",
+  "attention_refresh": "Refresh",
+  "attention_show_reviewed": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Show {countLabel} reviewed",
+        "countPlural=other": "Show {countLabel} reviewed"
+      }
+    }
+  ],
+  "attention_mark_reviewed": "Mark reviewed",
+  "attention_mark_reviewed_label": "Mark reviewed: {title}",
+  "attention_reviewed": "Reviewed",
+  "attention_truncated": "More sessions were active than one check covers, so the oldest were skipped.",
+  "attention_untitled": "Untitled session",
+  "attention_last_activity": "active {time}",
+  "attention_pending_tools": "Waiting on {tools}",
+  "attention_kind_question": "Asked you a question",
+  "attention_kind_error": "Stopped on an error",
+  "attention_kind_pending": "May be waiting for approval",
+  "attention_kind_stalled": "Stalled mid-turn",
+  "attention_kind_finished": "Finished its turn",
+  "attention_evidence_confirmed": "Confirmed",
+  "attention_evidence_inferred": "Inferred",
+  "attention_signal_ask_user_question": "AskUserQuestion has no answer",
+  "attention_signal_request_user_input": "request_user_input in the last turn",
+  "attention_signal_api_error": "API error recorded",
+  "attention_signal_turn_complete": "the agent ended its turn",
+  "attention_signal_tool_call_pending": "unfinished tool call or turn, now quiet",
+  "attention_signal_truncated": "transcript ends mid-record, now quiet",
+  "attention_signal_tool_result_last": "last record is a tool result, now quiet"
+}
