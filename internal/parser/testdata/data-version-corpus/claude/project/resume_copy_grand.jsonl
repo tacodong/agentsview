@@ -1,2 +1,0 @@
-{"type":"user","uuid":"rc-g1","parentUuid":null,"timestamp":"2024-01-01T10:00:00Z","sessionId":"resume_copy_grand","cwd":"/workspace/code/my-app","message":{"content":"Plan the migration"}}
-{"type":"assistant","uuid":"rc-g2","parentUuid":"rc-g1","timestamp":"2024-01-01T10:00:05Z","sessionId":"resume_copy_grand","cwd":"/workspace/code/my-app","requestId":"req_rc_g","message":{"id":"msg_rc_g","model":"claude-sonnet-4-5","content":[{"type":"text","text":"Start with the schema."}],"usage":{"input_tokens":10,"output_tokens":20}}}
