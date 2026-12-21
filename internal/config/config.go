@@ -1458,6 +1458,9 @@ type Config struct {
 	// pass. CLI/config-file only; never serialized to the
 	// settings API, so there is no web-UI editing of this list.
 	RemoteHosts []RemoteHost `json:"-" toml:"-"`
+	// FleetHosts are the machines whose session metadata the fleet view
+	// fetches over SSH. Config-file only, like RemoteHosts.
+	FleetHosts []FleetHost `json:"-" toml:"-"`
 	// ArchiveSources is file-only configuration, never exposed by settings APIs.
 	ArchiveSources []ArchiveSource `json:"-" toml:"-"`
 
@@ -2302,6 +2305,7 @@ func (c *Config) applyConfigTOML(data string) error {
 		SyncInterval                   time.Duration          `toml:"sync_interval"`
 		BackgroundSyncInterval         time.Duration          `toml:"background_sync_interval"`
 		RemoteHosts                    []RemoteHost           `toml:"remote_hosts"`
+		FleetHosts                     []FleetHost            `toml:"fleet_hosts"`
 		ArchiveSources                 []ArchiveSource        `toml:"archive_sources"`
 		SessionSources                 []sessionSourceConfig  `toml:"session_sources"`
 		WorktreeMappings               []worktree.Rule        `toml:"worktree_mappings"`
@@ -2755,6 +2759,15 @@ func (c *Config) applyConfigTOML(data string) error {
 			}
 		}
 		c.RemoteHosts = hosts
+	}
+	if len(file.FleetHosts) > 0 {
+		c.FleetHosts = make([]FleetHost, len(file.FleetHosts))
+		for i, h := range file.FleetHosts {
+			c.FleetHosts[i] = FleetHost{
+				Host:        strings.TrimSpace(h.Host),
+				Destination: strings.TrimSpace(h.Destination),
+			}
+		}
 	}
 	if meta.IsDefined("session_sources") {
 		c.sessionSourceConfigs = append([]sessionSourceConfig(nil), file.SessionSources...)

@@ -1,0 +1,40 @@
+{
+  "nav_fleet": "Fleet",
+  "fleet_title": "Fleet",
+  "fleet_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sessions active in the last {countLabel} hour on each of your machines. Only metadata crosses machines; transcripts stay where they were recorded.",
+        "countPlural=other": "Sessions active in the last {countLabel} hours on each of your machines. Only metadata crosses machines; transcripts stay where they were recorded."
+      }
+    }
+  ],
+  "fleet_loading": "Loading the fleet...",
+  "fleet_refresh": "Refresh",
+  "fleet_this_machine": "This machine",
+  "fleet_state_pending": "Fetching",
+  "fleet_state_error": "Fetch failed",
+  "fleet_fetched": "updated {time}",
+  "fleet_last_good": "Showing sessions from the last successful fetch.",
+  "fleet_truncated": "More sessions were active than one fetch covers, so the oldest are missing.",
+  "fleet_pending_desc": "Fetching this machine's sessions over SSH. The first fetch can take a minute while agentsview is installed there.",
+  "fleet_no_sessions": "No sessions in this window",
+  "fleet_no_hosts": "Only this machine is listed. Add [[fleet_hosts]] entries to config.toml to see your other machines.",
+  "fleet_group_needs": "Needs you",
+  "fleet_group_active": "Active",
+  "fleet_group_finished": "Finished or quiet",
+  "fleet_messages": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countLabel} message",
+        "countPlural=other": "{countLabel} messages"
+      }
+    }
+  ],
+  "fleet_open_session": "Open session",
+  "fleet_remote_session": "Session on {machine}; its transcript stays on that machine"
+}
