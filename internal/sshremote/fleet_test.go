@@ -73,7 +73,7 @@ func TestServeFleetOlderArchive(t *testing.T) {
 	conn, err := sql.Open("sqlite3", cfg.DBPath)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = conn.Close() })
-	_, err = conn.ExecContext(t.Context(), `ALTER TABLE sessions DROP COLUMN grok_legacy_turns`)
+	_, err = conn.ExecContext(t.Context(), `ALTER TABLE sessions DROP COLUMN spawn_linked`)
 	require.NoError(t, err)
 	require.NoError(t, conn.Close())
 	var out bytes.Buffer
