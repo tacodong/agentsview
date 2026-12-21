@@ -24,13 +24,13 @@ Each row says how AgentsView judged it:
   unfinished turn that has gone quiet could be waiting for approval, running a
   long tool, or stopped.
 
-| Group                       | Evidence  | Signal                                                                                                                    |
-| --------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Asked you a question        | Confirmed | Claude Code `AskUserQuestion` call with no answer, or Codex `request_user_input_async` call in a turn that has finished   |
-| Stopped on an error         | Confirmed | Claude Code API-error notice (for example a rate limit or a failed sign-in) as the last record                            |
-| May be waiting for approval | Inferred  | Unanswered tool call or unfinished turn, quiet for at least 2 minutes                                                     |
-| Stalled mid-turn            | Inferred  | Unfinished turn, quiet for at least 30 minutes                                                                            |
-| Finished its turn           | Confirmed | Claude `end_turn` or Codex `task_complete`, in a session a person can answer (not automated runs or subagents)            |
+| Group                       | Evidence  | Signal                                                                                                                                             |
+| --------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Asked you a question        | Confirmed | Claude Code `AskUserQuestion` call with no answer, or Codex `request_user_input_async` call in a turn that has finished                            |
+| Stopped on an error         | Confirmed | Claude Code API-error notice (for example a rate limit or a failed sign-in) as the last record                                                     |
+| May be waiting for approval | Inferred  | Unanswered tool call or unfinished turn, quiet for at least 2 minutes                                                                              |
+| Stalled mid-turn            | Inferred  | Unfinished turn, quiet for at least 30 minutes                                                                                                     |
+| Finished its turn           | Confirmed | Claude `end_turn`, Codex `task_complete`, or a completed Antigravity IDE reply, in a session a person can answer (not automated runs or subagents) |
 
 Agents that record no turn status are not listed. Codex rollouts record no
 approval or error events, so a Codex session waiting for approval appears as
