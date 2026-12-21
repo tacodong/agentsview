@@ -1,0 +1,11 @@
+{
+  "version": 234,
+  "digest": "00379c8560096a4a4627f90a398677da5e9fbba62dadba92a22089ed6d17af01",
+  "providers": {
+    "claude": {
+      "project/resume_copy_child.jsonl": "499043c28a7e218646560af1a07e32220a3014d157620d9cc0a020c2d7ccd2f0",
+      "project/resume_copy_grand.jsonl": "186a18b47a7fd404921a233bf3cac89321b2ebf872973afb414bcfaee2987af9",
+      "project/resume_copy_parent.jsonl": "1258d3e894ab237ebd143a336769466a1f4e78b9c928ad9ecf13a87eb4f30b68"
+    }
+  }
+}

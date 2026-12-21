@@ -2087,3 +2087,37 @@ func BenchmarkClaudeProviderParseSavedToolResult(b *testing.B) {
 		require.Equal(b, len(payload), messages[2].ToolResults[0].ContentLength)
 	}
 }
+
+func TestClaudePlanRawCaptureCarriesResumeCopyParent(t *testing.T) {
+	root := t.TempDir()
+	parentDir := filepath.Join(root, "demo-project")
+	childDir := filepath.Join(root, "demo-scratch")
+	require.NoError(t, os.MkdirAll(parentDir, 0o755))
+	require.NoError(t, os.MkdirAll(childDir, 0o755))
+	resumeCopyChain(t, parentDir, childDir)
+
+	provider, ok := NewProvider(AgentClaude, ProviderConfig{Roots: []string{root}})
+	require.True(t, ok)
+	sources, err := provider.Discover(t.Context())
+	require.NoError(t, err)
+	var childSource SourceRef
+	for _, source := range sources {
+		if strings.HasSuffix(source.Key, "child-2222.jsonl") {
+			childSource = source
+		}
+	}
+	require.NotEmpty(t, childSource.Key)
+
+	// The parser trims the copied history against the nearest copied
+	// session's transcript, so the capture carries that one only.
+	plan, supported, err := ResolveRawCapturePlan(t.Context(), provider, childSource)
+	require.NoError(t, err)
+	require.True(t, supported)
+	paths := make([]string, 0, len(plan.Entries))
+	for _, entry := range plan.Entries {
+		paths = append(paths, entry.Path)
+		assert.True(t, entry.Appendable, entry.Path)
+	}
+	assert.ElementsMatch(t,
+		[]string{"demo-scratch/child-2222.jsonl", "demo-project/parent-1111.jsonl"}, paths)
+}

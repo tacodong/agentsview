@@ -131,6 +131,7 @@ var dataVersionScopes = map[int][]parser.AgentType{
 	232: {parser.AgentClaude, parser.AgentCowork, parser.AgentQoder, parser.AgentIcodemate, parser.AgentCodex, parser.AgentTraeX, parser.AgentAugureCode, parser.AgentInterpreter}, // Store images from user prompts.
 	233: {parser.AgentAntigravityCLI, parser.AgentClaude, parser.AgentCodex},                                                                                                       // Capture T3 Code prompt screenshots.
 	234: {},                                                                                                                                                                        // Older builds cannot maintain prompt-image text.
+	235: {parser.AgentClaude},                                                                                                                                                      // Trim history a resumed Claude Desktop transcript copies.
 }
 
 // dataVersionSessionScopes optionally narrows a scoped version to sessions
@@ -146,6 +147,9 @@ var dataVersionSessionScopes = map[int]string{
 	228: "(" + transcriptContains("apply_patch") + " OR " + transcriptContains("FileChange") + " OR " + transcriptContains("patch_apply_end") + ")",
 	// Pi writes entries with JSON.stringify, so the type key has no spaces.
 	230: transcriptContains(`"type":"usage"`),
+	// A copied history sets the first-sessionId parent, so only those
+	// sessions can trim or relink.
+	235: "COALESCE(parser_parent_session_id, '') != ''",
 }
 
 // dataVersionUsageOnlyScopes limits projection upgrades to usage-only archives.
