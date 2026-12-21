@@ -26,6 +26,7 @@
   "ctx_cached": "缓存输入",
   "ctx_uncached": "非缓存输入",
   "ctx_threshold": "压缩阈值",
+  "ctx_configured": "当前本地设置 · {value} 个令牌。预览可能与历史阈值不同，可输入其他值进行比较。",
   "ctx_limit_help": "Codex 未记录阈值。输入令牌上限可预览缓冲区，不会更改设置。",
   "ctx_buffer": "预留缓冲",
   "ctx_remaining": "距压缩剩余",

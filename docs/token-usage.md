@@ -37,9 +37,13 @@ only the recorded listing. Hidden content, images, pruning and tokenization
 limit accuracy. Unattributed input is the remainder. If estimates exceed
 measured input, the bar shows only the measurement.
 
-Codex can omit the compaction threshold. Enter a limit in the inspector to
-preview the buffer and remaining space for that window. The preview never
-changes settings. Older archives and mirrors can lack category evidence.
+For sessions in a matching local Codex home, the inspector previews the
+buffer and remaining space using the current `model_auto_compact_token_limit`
+from that home’s `config.toml`. The selected profile can override the root
+setting. Earlier requests, command-line overrides and model defaults can
+have different limits. Enter a limit to compare, or clear it to restore the
+preview. The inspector never writes settings. Remote and detached archives
+do not use the local limit. Older archives and mirrors can lack category evidence.
 Missing values appear as unavailable.
 
 ## Agent coverage

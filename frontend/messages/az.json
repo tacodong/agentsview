@@ -26,6 +26,7 @@
   "ctx_cached": "Keşlənmiş giriş",
   "ctx_uncached": "Keşsiz giriş",
   "ctx_threshold": "Sıxlaşdırma həddi",
+  "ctx_configured": "Cari yerli ayar · {value} token. İlkin baxış tarixi həddən fərqlənə bilər. Müqayisə üçün başqa dəyər daxil edin.",
   "ctx_limit_help": "Codex həddi qeyd etməyib. Ayarları dəyişmədən buferi görmək üçün token həddini daxil edin.",
   "ctx_buffer": "Ehtiyat bufer",
   "ctx_remaining": "Sıxlaşdırmaya qədər",

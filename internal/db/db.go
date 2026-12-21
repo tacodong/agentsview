@@ -811,10 +811,9 @@ CREATE INDEX IF NOT EXISTS idx_provider_freshness_updated_at
 // Re-parse Pi-family sources whose transcripts hold a usage entry in place;
 // source and session identities are unchanged.)
 // (231: separate Copilot CLI subagent transcripts and usage.)
-// (235: save numeric context evidence with Codex usage rows in place.)
 const (
 	codexUsageClassificationDataVersion = 204
-	dataVersion                         = 235
+	dataVersion                         = 234
 )
 
 const archiveOnlyVersionBase = 1 << 20
@@ -6501,7 +6500,10 @@ func (db *DB) setDataVersionWithOptions(ctx context.Context, deferPRLinksBackfil
 		if err := backfillSessionPRLinksTx(ctx, tx); err != nil {
 			return err
 		}
-		return advanceDataVersionForArchive(ctx, tx, dataVersion, db.usageOnlyStorage())
+		if err := advanceDataVersionForArchive(ctx, tx, dataVersion, db.usageOnlyStorage()); err != nil {
+			return err
+		}
+		return queueCodexContextUpgrade(ctx, tx)
 	})
 }
 

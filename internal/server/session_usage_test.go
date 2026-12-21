@@ -14,9 +14,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"go.kenn.io/agentsview/internal/config"
 	"go.kenn.io/agentsview/internal/db"
 	"go.kenn.io/agentsview/internal/dbtest"
 	"go.kenn.io/agentsview/internal/money"
+	"go.kenn.io/agentsview/internal/parser"
 	"go.kenn.io/agentsview/internal/testjsonl"
 )
 
@@ -691,4 +693,33 @@ func TestUploadReplacesAgentSessionTotal(t *testing.T) {
 		"project=myproj&machine=remote"), http.StatusOK)
 	require.NotNil(t, total())
 	assert.Equal(t, int64(750_000), total().Cost.Microdollars, "a newer upload replaces the total")
+}
+
+func TestHandleSessionUsage_LocalCodexLimit(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	root := filepath.Join(home, "sessions")
+	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte("model_auto_compact_token_limit=12000\n"), 0600))
+	te := setup(t, func(cfg *config.Config) {
+		cfg.AgentDirs = map[parser.AgentType][]string{parser.AgentCodex: {root}}
+	})
+	path := filepath.Join(root, "rollout-11111111-1111-4111-8111-111111111111.jsonl")
+	te.seedSession(t, "codex:limit", "example", 1, func(s *db.Session) {
+		s.Agent = "codex"
+		s.Machine = "local"
+		s.FilePath = &path
+	})
+	te.seedMessages(t, "codex:limit", 1, func(_ int, m *db.Message) {
+		m.Role = "assistant"
+		m.Model = controlledSessionUsageModel
+		m.TokenUsage = jsontext.Value(`{"input_tokens":50,"output_tokens":4}`)
+	})
+	const url = "/api/v1/sessions/codex:limit/usage"
+	assert.NotContains(t, te.get(t, url).Body.String(), "codex_configured_limit")
+	w := te.get(t, url+"?breakdown=true")
+	assertStatus(t, w, http.StatusOK)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
+	assert.Equal(t, float64(12000), body["codex_configured_limit"])
+	assert.NotContains(t, w.Body.String(), home)
 }

@@ -59,12 +59,14 @@ describe("Codex request context", () => {
   });
   it("shows a trailing compaction and omits descendant calls", async () => {
     api.getApiV1SessionsByIdUsage.mockResolvedValue({
+      codex_configured_limit: 1700,
       breakdown: [row, { ...row, subagent_session_id: "other" }],
     });
     api.getApiV1SessionsByIdMessages.mockResolvedValue({
       messages: [{ ordinal: 3, is_compact_boundary: true, timestamp: "", content: "summary" }],
     });
-    const events = await readContext("demo", new AbortController().signal);
+    const { events, configuredLimit } = await readContext("demo", new AbortController().signal);
+    expect(configuredLimit).toBe(1700);
     expect(events).toEqual([
       { position: 3, timestamp: "" },
       { position: 2, timestamp: "", request: row },

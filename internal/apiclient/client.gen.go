@@ -35695,32 +35695,35 @@ func (s SessionToolSequencesResponse) Validate() error {
 type SessionUsageBreakdownResponse = db.SessionUsageBreakdownEntry
 
 type SessionUsageResponse struct {
-	Agent               string                          `json:"agent" validate:"required"`
-	AiCredits           *float64                        `json:"ai_credits,omitempty"`
-	Breakdown           []SessionUsageBreakdownResponse `json:"breakdown" validate:"required"`
-	BreakdownCount      int64                           `json:"breakdown_count"`
-	CaptureCoverage     *DBCaptureCoverageView          `json:"capture_coverage,omitempty"`
-	Cost                MoneyMoney                      `json:"cost"`
-	CostSource          *string                         `json:"cost_source,omitempty"`
-	CostUsd             *float64                        `json:"cost_usd,omitempty"`
-	HasCost             bool                            `json:"has_cost"`
-	HasRollupCost       *bool                           `json:"has_rollup_cost,omitempty"`
-	HasTokenData        bool                            `json:"has_token_data"`
-	ModelAliases        map[string]string               `json:"model_aliases,omitempty"`
-	Models              []string                        `json:"models" validate:"required"`
-	PeakContextTokens   int64                           `json:"peak_context_tokens"`
-	PlanUsage           *DBPlanUsageView                `json:"plan_usage,omitempty"`
-	Project             string                          `json:"project" validate:"required"`
-	RecordedCost        *DBSessionRecordedCost          `json:"recorded_cost,omitempty"`
-	RollupCost          *MoneyMoney                     `json:"rollup_cost,omitempty"`
-	RollupCostSource    *string                         `json:"rollup_cost_source,omitempty"`
-	RollupSubagentCount *int64                          `json:"rollup_subagent_count,omitempty"`
-	ServerRunning       bool                            `json:"server_running"`
-	SessionID           string                          `json:"session_id" validate:"required"`
-	SessionTotal        *DBSessionUsageTotal            `json:"session_total,omitempty"`
-	SubagentCount       *int64                          `json:"subagent_count,omitempty"`
-	TotalOutputTokens   int64                           `json:"total_output_tokens"`
-	UnpricedModels      []string                        `json:"unpriced_models" validate:"required"`
+	Agent           string                          `json:"agent" validate:"required"`
+	AiCredits       *float64                        `json:"ai_credits,omitempty"`
+	Breakdown       []SessionUsageBreakdownResponse `json:"breakdown" validate:"required"`
+	BreakdownCount  int64                           `json:"breakdown_count"`
+	CaptureCoverage *DBCaptureCoverageView          `json:"capture_coverage,omitempty"`
+
+	// CodexConfiguredLimit Current local Codex home auto-compaction setting. Not historical request telemetry.
+	CodexConfiguredLimit *int64                 `json:"codex_configured_limit,omitempty"`
+	Cost                 MoneyMoney             `json:"cost"`
+	CostSource           *string                `json:"cost_source,omitempty"`
+	CostUsd              *float64               `json:"cost_usd,omitempty"`
+	HasCost              bool                   `json:"has_cost"`
+	HasRollupCost        *bool                  `json:"has_rollup_cost,omitempty"`
+	HasTokenData         bool                   `json:"has_token_data"`
+	ModelAliases         map[string]string      `json:"model_aliases,omitempty"`
+	Models               []string               `json:"models" validate:"required"`
+	PeakContextTokens    int64                  `json:"peak_context_tokens"`
+	PlanUsage            *DBPlanUsageView       `json:"plan_usage,omitempty"`
+	Project              string                 `json:"project" validate:"required"`
+	RecordedCost         *DBSessionRecordedCost `json:"recorded_cost,omitempty"`
+	RollupCost           *MoneyMoney            `json:"rollup_cost,omitempty"`
+	RollupCostSource     *string                `json:"rollup_cost_source,omitempty"`
+	RollupSubagentCount  *int64                 `json:"rollup_subagent_count,omitempty"`
+	ServerRunning        bool                   `json:"server_running"`
+	SessionID            string                 `json:"session_id" validate:"required"`
+	SessionTotal         *DBSessionUsageTotal   `json:"session_total,omitempty"`
+	SubagentCount        *int64                 `json:"subagent_count,omitempty"`
+	TotalOutputTokens    int64                  `json:"total_output_tokens"`
+	UnpricedModels       []string               `json:"unpriced_models" validate:"required"`
 }
 
 func (s SessionUsageResponse) Validate() error {

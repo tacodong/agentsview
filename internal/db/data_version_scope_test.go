@@ -687,3 +687,34 @@ func TestRepositoryTouchReadOnlyUpgradeScope(t *testing.T) {
 		})
 	}
 }
+
+func TestCodexContextMigrationIsScopedAndIdempotent(t *testing.T) {
+	ctx := t.Context()
+	d := testDB(t)
+	for _, id := range []string{"active", "missing", "other", "retry", "import"} {
+		insertSession(t, d, id, "demo", func(s *Session) {
+			s.Agent = "codex"
+			path := id + ".jsonl"
+			if id != "import" {
+				s.FilePath = &path
+			}
+			if id == "other" {
+				s.Agent = "claude"
+			}
+		})
+		require.NoError(t, d.SetSessionDataVersion(ctx, id, dataVersion))
+	}
+	require.NoError(t, d.SetSessionDataVersion(ctx, "retry", dataVersion-3))
+	require.NoError(t, d.Update(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `DELETE FROM archive_metadata WHERE key='fork.codex_context.v1';
+ UPDATE sessions SET source_missing_at='2026-01-01' WHERE id='missing'`)
+		return err
+	}))
+	require.NoError(t, d.setDataVersion(ctx))
+	for id, want := range map[string]int{"active": dataVersion - 1, "missing": dataVersion, "other": dataVersion, "retry": dataVersion - 3, "import": dataVersion} {
+		assert.Equal(t, want, d.GetSessionDataVersion(ctx, id), id)
+	}
+	require.NoError(t, d.SetSessionDataVersion(ctx, "active", dataVersion))
+	require.NoError(t, d.setDataVersion(ctx))
+	assert.Equal(t, dataVersion, d.GetSessionDataVersion(ctx, "active"))
+}

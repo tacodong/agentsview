@@ -26,6 +26,7 @@
   "ctx_cached": "キャッシュ入力",
   "ctx_uncached": "非キャッシュ入力",
   "ctx_threshold": "圧縮しきい値",
+  "ctx_configured": "現在のローカル設定 · {value} トークン。当時の上限とは異なる場合があります。別の値を入力して比較できます。",
   "ctx_limit_help": "しきい値の記録がありません。トークン上限を入力すると設定を変えずに余裕を確認できます。",
   "ctx_buffer": "予約枠",
   "ctx_remaining": "圧縮まで",

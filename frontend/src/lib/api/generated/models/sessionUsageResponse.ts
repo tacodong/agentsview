@@ -15,6 +15,8 @@ export interface SessionUsageResponse {
   breakdown: SessionUsageBreakdownResponse[];
   breakdown_count: number;
   capture_coverage?: DbCaptureCoverageView;
+  /** Current local Codex home auto-compaction setting. Not historical request telemetry. */
+  codex_configured_limit?: number;
   cost: MoneyMoney;
   cost_source?: string;
   cost_usd?: number;

@@ -23,6 +23,7 @@ import (
 	"go.kenn.io/agentsview/internal/parser"
 	"go.kenn.io/agentsview/internal/secrets"
 	"go.kenn.io/agentsview/internal/service"
+	"go.kenn.io/agentsview/internal/sessionmaterialize"
 	"go.kenn.io/agentsview/internal/sessionwatch"
 	"go.kenn.io/agentsview/internal/shellquote"
 	"go.kenn.io/agentsview/internal/signals"
@@ -681,6 +682,9 @@ func (s *Server) humaSessionTiming(
 }
 
 type sessionUsageResponse struct {
+	// This is a present-day preview only. Never persist it with request usage.
+	CodexConfiguredLimit int64 `json:"codex_configured_limit,omitempty,omitzero" doc:"Current local Codex home auto-compaction setting. Not historical request telemetry."`
+
 	SessionID         string      `json:"session_id"`
 	Agent             string      `json:"agent"`
 	Project           string      `json:"project"`
@@ -940,6 +944,11 @@ func (s *Server) exactSessionUsage(
 		}
 	}
 	body := newSessionUsageHumaResponse(usage)
+	if in.Breakdown && !in.Subagents && usage.Agent == string(parser.AgentCodex) && s.requireLocalHostActions(ctx) == nil {
+		if session, err := s.db.GetSessionFull(ctx, in.ID); err == nil {
+			body.CodexConfiguredLimit = sessionmaterialize.CodexCompactionLimit(ctx, s.ingestionConfig(), session)
+		}
+	}
 	body.ModelAliases = s.modelGroups.Aliases()
 	return &jsonOutput[sessionUsageResponse]{Body: body}, nil
 }

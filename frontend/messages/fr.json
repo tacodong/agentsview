@@ -26,6 +26,7 @@
   "ctx_cached": "Entrée en cache",
   "ctx_uncached": "Entrée hors cache",
   "ctx_threshold": "Seuil de compactage",
+  "ctx_configured": "Réglage local actuel · {value} jetons. Cet aperçu peut différer du seuil historique. Saisissez une autre valeur pour comparer.",
   "ctx_limit_help": "Codex n’a pas enregistré de seuil. Simulez la réserve avec une limite en jetons sans modifier les réglages.",
   "ctx_buffer": "Réserve",
   "ctx_remaining": "Avant compactage",

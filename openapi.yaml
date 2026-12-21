@@ -9106,6 +9106,10 @@ components:
           type: integer
         capture_coverage:
           $ref: "#/components/schemas/DbCaptureCoverageView"
+        codex_configured_limit:
+          description: Current local Codex home auto-compaction setting. Not historical request telemetry.
+          format: int64
+          type: integer
         cost:
           $ref: "#/components/schemas/MoneyMoney"
         cost_source:

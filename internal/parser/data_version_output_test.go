@@ -136,6 +136,7 @@ func parsedOutputRows(t *testing.T, agent parser.AgentType) map[string]string {
 	require.NoError(t, err)
 	require.NotEmpty(t, sources, "%s", agent)
 	rows := make(map[string][]string)
+	var forkEvidence []string
 	var messages int
 	for _, source := range sources {
 		input, err := filepath.Rel(root, source.DisplayPath)
@@ -155,10 +156,34 @@ func parsedOutputRows(t *testing.T, agent parser.AgentType) map[string]string {
 			require.NoError(t, err)
 			prepared, err := ingest.FinalizeRows(t.Context(), candidate, ingest.ContentOptions{})
 			require.NoError(t, err)
+			// Verify the fork extension independently, then run the original
+			// upstream digest over every other field, including billing counters.
+			if agent == parser.AgentCodex {
+				for i := range prepared.Messages {
+					msg := &prepared.Messages[i]
+					if len(msg.TokenUsage) == 0 {
+						continue
+					}
+					var usage map[string]json.RawMessage
+					require.NoError(t, json.Unmarshal(msg.TokenUsage, &usage))
+					if evidence, ok := usage["codex_context"]; ok {
+						forkEvidence = append(forkEvidence, fmt.Sprintf("%s:%d:%s", input, msg.Ordinal, evidence))
+						delete(usage, "codex_context")
+						msg.TokenUsage, err = json.Marshal(usage)
+						require.NoError(t, err)
+					}
+				}
+			}
 			data, err := json.Marshal(storedFields(reflect.ValueOf([]any{prepared.Session, prepared.Messages, prepared.UsageEvents, prepared.PlanUsage, prepared.SessionTotal}), normalRoot))
 			require.NoError(t, err)
 			rows[input] = append(rows[input], string(data))
 		}
+	}
+	if agent == parser.AgentCodex {
+		slices.Sort(forkEvidence)
+		want, err := os.ReadFile("testdata/codex-context-v1.golden")
+		require.NoError(t, err)
+		require.Equal(t, string(want), strings.Join(forkEvidence, "\n")+"\n")
 	}
 	require.NotEmpty(t, rows, "%s returned no sessions", agent)
 	require.Positive(t, messages, "%s returned no messages", agent)

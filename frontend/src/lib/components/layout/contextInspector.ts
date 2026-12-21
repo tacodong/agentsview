@@ -93,5 +93,8 @@ export async function readContext(id: string, signal: AbortSignal) {
     if (!last || page.messages.length < 100 || last.ordinal < from) break;
     from = last.ordinal + 1;
   }
-  return events.sort((a, b) => b.position - a.position);
+  return {
+    events: events.sort((a, b) => b.position - a.position),
+    configuredLimit: usage.codex_configured_limit ?? null,
+  };
 }

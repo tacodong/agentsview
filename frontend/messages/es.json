@@ -26,6 +26,7 @@
   "ctx_cached": "Entrada en caché",
   "ctx_uncached": "Entrada sin caché",
   "ctx_threshold": "Umbral de compactación",
+  "ctx_configured": "Ajuste local actual · {value} tokens. La vista previa puede diferir del límite histórico. Introduce otro valor para comparar.",
   "ctx_limit_help": "Codex no registró un umbral. Introduce un límite para simular el margen sin cambiar los ajustes.",
   "ctx_buffer": "Margen reservado",
   "ctx_remaining": "Hasta compactar",

@@ -26,6 +26,7 @@
   "ctx_cached": "Cached input",
   "ctx_uncached": "Uncached input",
   "ctx_threshold": "Compaction threshold",
+  "ctx_configured": "Current local setting · {value} tokens. This preview may differ from the historical limit. Enter another value to compare.",
   "ctx_limit_help": "Codex did not record a threshold. Enter a token limit to preview the buffer without changing settings.",
   "ctx_buffer": "Reserved buffer",
   "ctx_remaining": "Until compaction",

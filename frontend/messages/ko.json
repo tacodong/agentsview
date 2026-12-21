@@ -26,6 +26,7 @@
   "ctx_cached": "캐시 입력",
   "ctx_uncached": "비캐시 입력",
   "ctx_threshold": "압축 기준",
+  "ctx_configured": "현재 로컬 설정 · {value} 토큰. 당시 한도와 다를 수 있습니다. 다른 값을 입력해 비교하세요.",
   "ctx_limit_help": "기록된 기준이 없습니다. 토큰 한도를 입력하면 설정 변경 없이 버퍼를 미리 봅니다.",
   "ctx_buffer": "예약 버퍼",
   "ctx_remaining": "압축까지",

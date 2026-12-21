@@ -12,6 +12,7 @@
   let failed = $state(false);
   let selected = $state<number | null>(null);
   let limit = $state("");
+  let configuredLimit = $state<number | null>(null);
   let count = $state(30);
   const colors = [
     "blue",
@@ -44,7 +45,10 @@
   const number = (n: number | null) => (n === null ? m.ctx_unavailable() : n.toLocaleString());
   const current = $derived(events.find((e) => e.position === selected) ?? events[0]);
   const sample = $derived(current?.request ? measure(current.request) : null);
-  const preview = $derived(sample ? thresholdPreview(limit, sample.window, sample.input) : null);
+  const effectiveLimit = $derived(limit || configuredLimit?.toString() || "");
+  const preview = $derived(
+    sample ? thresholdPreview(effectiveLimit, sample.window, sample.input) : null,
+  );
   const groups = [
     { title: m.ctx_conversation(), start: 0, end: 4 },
     { title: m.ctx_instructions(), start: 4, end: 9 },
@@ -65,7 +69,8 @@
     readContext(id, controller.signal)
       .then((rows) => {
         if (!controller.signal.aborted) {
-          events = rows;
+          events = rows.events;
+          configuredLimit = rows.configuredLimit;
           loading = false;
         }
       })
@@ -81,6 +86,7 @@
     open = false;
     selected = null;
     limit = "";
+    configuredLimit = null;
     count = 30;
     events = [];
   }
@@ -149,14 +155,17 @@
             <div>{m.ctx_uncached()}<b>{number(sample.uncached)}</b></div>
             <div>{m.usage_output()}<b>{number(sample.output)}</b></div>
           </div>
-          <Disclosure variant="plain" title={m.ctx_threshold()}>
-            <p>{m.ctx_limit_help()}</p>
+          <Disclosure variant="plain" title={m.ctx_threshold()} open={configuredLimit !== null}>
+            {#snippet meta()}
+              {#if configuredLimit !== null && !limit}<strong>{number(configuredLimit)}</strong>{/if}
+            {/snippet}
+            <p>{configuredLimit === null ? m.ctx_limit_help() : m.ctx_configured({value:number(configuredLimit)})}</p>
             {#if sample.window}
-              <TextInput ariaLabel={m.ctx_threshold()} inputmode="numeric" placeholder={m.ctx_threshold()} bind:value={limit} invalid={!!limit && !preview}/>
+              <TextInput ariaLabel={m.ctx_threshold()} inputmode="numeric" placeholder={configuredLimit === null ? m.ctx_threshold() : number(configuredLimit)} bind:value={limit} invalid={!!limit && !preview}/>
               {#if preview}
                 <div class="row"><span>{m.ctx_buffer()}</span><strong>{number(preview.buffer)}</strong></div>
                 <div class="row"><span>{m.ctx_remaining()}</span><strong>{number(preview.remaining)}</strong></div>
-              {:else if limit}<p class="warning">{m.ctx_range({max:number(sample.window)})}</p>{/if}
+              {:else if effectiveLimit}<p class="warning">{m.ctx_range({max:number(sample.window)})}</p>{/if}
             {/if}
           </Disclosure>
         {:else}

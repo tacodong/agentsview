@@ -920,8 +920,13 @@ fixtures retain this field; missing identities remain source-local.
   Developer blocks included `## Memory`, `<skills_instructions>`,
   `<multi_agent_role>` and `<tools>` with a deferred namespace list. User
   blocks included the AGENTS.md heading. Block prefixes are heuristics.
-  The rollout supplied no compaction threshold. Data version 235 reparses
-  Codex in place, adding numeric evidence to normalized usage. Cursor version
+  The rollout supplied no compaction threshold. The local Codex home had an
+  explicit `model_auto_compact_token_limit` in `config.toml`. The inspector
+  labels this setting as current and keeps it out of stored usage. The fork
+  marker `fork.codex_context.v1` queues an in-place refresh of available
+  Codex sources without advancing the upstream data version. The parser
+  checks the new field against `codex-context-v1.golden` and the remaining
+  stored fields against the unchanged upstream digests. Cursor version
   12 carries cumulative and pending byte counts. Replacement history replaces
   earlier estimates at compaction. Without it, only the base and recorded
   summary remain. See `TestCodexContextEvidence`, `TestCodexContextCursor`
