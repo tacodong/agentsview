@@ -1,0 +1,12 @@
+{
+  "checkout_branch": "分支",
+  "checkout_worktree": "工作树",
+  "checkout_detached": "分离的 HEAD",
+  "checkout_tooltip_branch": "分支：{branch}",
+  "checkout_tooltip_detached": "分离的 HEAD",
+  "checkout_tooltip_no_branch": "未记录分支",
+  "checkout_tooltip_worktree": "工作树：{worktree}（根据文件夹路径推断）",
+  "checkout_tooltip_folder": "文件夹：{folder}",
+  "checkout_worktree_derived": "关联工作树，根据文件夹路径推断",
+  "checkout_copy_branch": "复制分支：{value}"
+}

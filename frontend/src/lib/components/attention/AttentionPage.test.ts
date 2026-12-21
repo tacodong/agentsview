@@ -120,6 +120,65 @@ describe("AttentionPage", () => {
     expect(document.body.textContent).toContain("last 48 hours");
   });
 
+  it("groups by repository with sessions in one worktree together, and remembers the choice", async () => {
+    const inWorktree = {
+      project: "web",
+      cwd: "/r/web/.claude/worktrees/brave-otter",
+      git_branch: "claude/brave-otter",
+    };
+    mocks.getAttention.mockResolvedValue(
+      report([
+        item({
+          ...inWorktree,
+          session_id: "claude:a",
+          title: "Wire the login form",
+          kind: "question",
+        }),
+        item({
+          session_id: "codex:b",
+          project: "api",
+          cwd: "/r/api",
+          git_branch: "main",
+          title: "Fix the API build",
+          kind: "error",
+        }),
+        item({
+          session_id: "claude:c",
+          project: "web",
+          cwd: "/r/web",
+          git_branch: "main",
+          title: "Bump deps",
+          kind: "pending",
+        }),
+        item({
+          ...inWorktree,
+          session_id: "codex:d",
+          title: "Review the login form",
+          kind: "finished",
+        }),
+      ]),
+    );
+    component = mount(AttentionPage, { target: document.body });
+    await vi.waitFor(() => expect(document.querySelectorAll("li")).toHaveLength(4));
+
+    button("Repository").click();
+    await vi.waitFor(() => expect(rows().map((r) => r.heading)).toEqual(["web", "api"]));
+    expect(rows()).toEqual([
+      { heading: "web", titles: ["Wire the login form", "Review the login form", "Bump deps"] },
+      { heading: "api", titles: ["Fix the API build"] },
+    ]);
+    const first = document.querySelector("li")!.textContent ?? "";
+    expect(first).toContain("Asked you a question");
+    expect(first).toContain("claude/brave-otter");
+    expect(document.querySelector("li .checkout")!.getAttribute("title")).toContain(
+      "Worktree: brave-otter (derived from the folder path)",
+    );
+
+    await unmount(component);
+    component = mount(AttentionPage, { target: document.body });
+    await vi.waitFor(() => expect(rows().map((r) => r.heading)).toEqual(["web", "api"]));
+  });
+
   it("hides a reviewed session until it moves again", async () => {
     mocks.getAttention.mockResolvedValue(report([question, finished]));
     component = mount(AttentionPage, { target: document.body });

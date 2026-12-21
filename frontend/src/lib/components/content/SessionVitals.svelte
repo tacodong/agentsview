@@ -26,7 +26,8 @@
   import CallRow from "./CallRow.svelte";
   import CallGroup from "./CallGroup.svelte";
   import SubagentCalls from "./SubagentCalls.svelte";
-  import { ChevronRightIcon, GitPullRequestIcon, XIcon } from "../../icons.js";
+  import { ChevronRightIcon, FolderGit2Icon, GitPullRequestIcon, XIcon } from "../../icons.js";
+  import { sessionCheckout } from "../../utils/checkout.js";
   import { displayPRLinks } from "../../utils/prLinks.js";
   import { LatestRead } from "../../utils/latest-read.js";
   import type { Session } from "../../api/types/core.js";
@@ -41,6 +42,7 @@
   let { sessionId, session, onFilterLabel }: Props = $props();
 
   let prLinks = $derived(displayPRLinks(session?.pr_links));
+  let checkout = $derived(session ? sessionCheckout(session) : null);
   let labels = $derived(session?.labels ?? []);
 
   $effect(() => {
@@ -379,8 +381,35 @@
               {:else}
                 <div class="context-value">—</div>
               {/if}
+              {#if checkout?.worktree}
+                <div class="context-hint" title={m.checkout_worktree_derived()}>
+                  <FolderGit2Icon size="11" strokeWidth="2" aria-hidden="true" />
+                  <span>{m.checkout_tooltip_worktree({ worktree: checkout.worktree })}</span>
+                </div>
+              {/if}
             </div>
           </div>
+          {#if checkout && (checkout.branch || checkout.detached)}
+            <div class="context-row">
+              <div class="context-text">
+                <div class="context-label">
+                  {m.checkout_branch()}
+                </div>
+                {#if checkout.branch}
+                  <CopyValue
+                    value={checkout.branch}
+                    label={m.checkout_branch()}
+                    ariaLabel={m.checkout_copy_branch({ value: checkout.branch })}
+                    wrap
+                    copiedLabel={m.common_copied()}
+                    failedLabel={m.common_copy_failed()}
+                  />
+                {:else}
+                  <div class="context-value">{m.checkout_tooltip_detached()}</div>
+                {/if}
+              </div>
+            </div>
+          {/if}
           {#if prLinks.length > 0}
             <div class="context-row">
               <div class="context-text">
@@ -895,6 +924,20 @@
     color: var(--text-muted);
     font-size: 11px;
     margin-bottom: 1px;
+  }
+
+  .context-hint {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .context-hint :global(svg) {
+    flex-shrink: 0;
   }
 
   .context-value {
