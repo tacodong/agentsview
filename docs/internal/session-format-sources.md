@@ -826,6 +826,23 @@ fixtures retain this field; missing identities remain source-local.
   `subprocess` entry, and a fresh process that the fork launches records only
   its own `subprocess` entry.
 
+    Resumed Claude Desktop transcripts (observed 2026-12-21 in transcripts
+    written by Claude Desktop's bundled Claude Code 2.1.309 to 2.1.352; no
+    public source) copy the earlier conversation without `forkedFrom` markers
+    or a `sessionKind:"bg"` stamp. Every copied line keeps its uuid and the
+    `sessionId` of the session that wrote it, so a resume of a resume opens
+    with its grandparent's lines, then its parent's, then its own. Each copied
+    uuid was present in the transcript its `sessionId` names, and the first
+    own entry's `parentUuid` pointed into the copy. Their `derived-from`
+    records pair each `via:"fork"` entry with a `via:"clear"` entry for the
+    same session, so the record names no parent. The parser therefore takes
+    the `sessionId` of the last copied chain line before the first line
+    carrying the transcript's own `sessionId` as the parent and trims against
+    that transcript like a recorded fork: only the leading lines its uuid set
+    covers are dropped, and the link stands when the transcript is absent. A
+    transcript with no line of its own keeps the first-`sessionId` link.
+    `TestClaudeResumeCopyTrimsAndLinksNearestParent` covers this.
+
 ## OpenClaude (`openclaude`)
 
 - **Format:** OpenClaude JSONL with Claude-compatible message content and usage
