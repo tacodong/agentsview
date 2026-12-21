@@ -45,5 +45,8 @@
   "attention_signal_turn_complete": "the agent ended its turn",
   "attention_signal_tool_call_pending": "unfinished tool call or turn, now quiet",
   "attention_signal_truncated": "transcript ends mid-record, now quiet",
-  "attention_signal_tool_result_last": "last record is a tool result, now quiet"
+  "attention_signal_tool_result_last": "last record is a tool result, now quiet",
+  "attention_group_by": "Group by",
+  "attention_group_status": "Status",
+  "attention_group_repository": "Repository"
 }

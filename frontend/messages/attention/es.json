@@ -45,5 +45,8 @@
   "attention_signal_turn_complete": "el agente terminó su turno",
   "attention_signal_tool_call_pending": "llamada a herramienta o turno sin terminar, en silencio",
   "attention_signal_truncated": "la transcripción termina a mitad de un registro, en silencio",
-  "attention_signal_tool_result_last": "el último registro es un resultado de herramienta, en silencio"
+  "attention_signal_tool_result_last": "el último registro es un resultado de herramienta, en silencio",
+  "attention_group_by": "Agrupar por",
+  "attention_group_status": "Estado",
+  "attention_group_repository": "Repositorio"
 }
