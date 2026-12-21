@@ -144,9 +144,10 @@ func claudeParseFile(
 	sessionID := strings.TrimSuffix(filepath.Base(path), ".jsonl")
 
 	// Background-fork lineage: when the transcript marks its copied
-	// prefix (forkedFrom), records the session it forked from, or is a
-	// bg-marked fork that replays a sibling, drop the replayed prefix
-	// and link the fork to its parent.
+	// prefix (forkedFrom), records the session it forked from, opens with
+	// lines that keep an earlier session's sessionId, or is a bg-marked
+	// fork that replays a sibling, drop the replayed prefix and link the
+	// fork to its parent.
 	// Whether the fork is still an exact copy of the parent is decided
 	// after parsing: uuid-less fork-own records (a prompt queued at
 	// handoff) can carry the fork's only message.
@@ -275,6 +276,10 @@ func claudeParseFile(
 						}
 						continue
 					}
+				}
+			} else if lineage.copiedSessions && uuidLineOrdinal < lineage.dropCount {
+				if sid := gjson.GetBytes(lineBytes, "sessionId").Str; sid != "" && sid != sessionID {
+					continue
 				}
 			}
 		}
