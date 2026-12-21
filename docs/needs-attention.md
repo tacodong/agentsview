@@ -36,6 +36,28 @@ Agents that record no turn status are not listed. Codex rollouts record no
 approval or error events, so a Codex session waiting for approval appears as
 inferred.
 
+## Repository, branch, and worktree
+
+Each row names the session's repository and the branch its transcript
+recorded. A session in a linked worktree shows a worktree icon, and the
+worktree's name when it differs from the branch. Hover the row's branch to
+see the full branch, the worktree, and the folder the session ran in.
+
+Choose **Repository** at the top of the page to group sessions by repository
+instead of by what they need. The repository with the most sessions comes
+first, and sessions in the same worktree or branch sit together, so agents
+working in the same checkout read as one block. The choice is stored in this
+browser.
+
+The worktree is derived from the folder path the transcript recorded. Folders
+under `.claude/worktrees/`, `.codex/worktrees/`, `.superset/worktrees/`,
+`conductor/workspaces/`, and a repository's `.worktrees/` count as worktrees,
+and so does a folder named after its branch, such as `web.fix-login` on
+`fix-login`. AgentsView reads no files and runs no git commands for this, so a
+worktree in another layout shows only its branch. The session list, the
+session header, and the session's vitals panel show the same repository,
+branch, and worktree.
+
 ## Reviewed sessions
 
 Select **Mark reviewed**, or open the session from the list, to hide it. It
