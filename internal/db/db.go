@@ -811,13 +811,9 @@ CREATE INDEX IF NOT EXISTS idx_provider_freshness_updated_at
 // Re-parse Pi-family sources whose transcripts hold a usage entry in place;
 // source and session identities are unchanged.)
 // (231: separate Copilot CLI subagent transcripts and usage.)
-// (235: trim the history a resumed Claude Desktop transcript copies with its
-// ancestors' sessionId and link the nearest ancestor. Re-parse Claude sessions
-// that have a parser-recorded parent in place; source and session identities
-// are unchanged.)
 const (
 	codexUsageClassificationDataVersion = 204
-	dataVersion                         = 235
+	dataVersion                         = 234
 )
 
 const archiveOnlyVersionBase = 1 << 20

@@ -177,7 +177,6 @@ func TestScopedDataVersionProviders(t *testing.T) {
 	assert.ElementsMatch(t, []parser.AgentType{parser.AgentPi, parser.AgentOMP, parser.AgentOMO, parser.AgentStepCode, parser.AgentDirectAPI, parser.AgentPrimeAgent}, ScopedDataVersionProviders(229, 230))
 	assert.ElementsMatch(t, []parser.AgentType{parser.AgentClaude, parser.AgentFx}, ScopedDataVersionProviders(220, 222))
 	assert.ElementsMatch(t, []parser.AgentType{parser.AgentAntigravityCLI, parser.AgentClaude, parser.AgentCodex}, ScopedDataVersionProviders(232, 233))
-	assert.Equal(t, []parser.AgentType{parser.AgentClaude}, ScopedDataVersionProviders(234, 235))
 	t.Cleanup(InstallDataVersionScopesForTest(map[int][]parser.AgentType{
 		131: {parser.AgentHermes},
 		132: {parser.AgentAugureDesktop},
@@ -686,37 +685,5 @@ func TestRepositoryTouchReadOnlyUpgradeScope(t *testing.T) {
 			assert.Equal(t, 212, d.GetSessionDataVersion(ctx, string(parser.AgentAntigravityCLI)))
 			assert.Equal(t, 213, d.GetSessionDataVersion(ctx, string(parser.AgentCursor)))
 		})
-	}
-}
-
-func TestClaudeResumeCopyUpgradeScope(t *testing.T) {
-	d := testDB(t)
-	ctx := t.Context()
-	parent := "parent-1111"
-	rows := []struct {
-		id           string
-		agent        parser.AgentType
-		parserParent *string
-		wantVersion  int
-	}{
-		{"claude-resumed", parser.AgentClaude, &parent, 234},
-		{"claude-original", parser.AgentClaude, nil, 235},
-		{"codex-with-parent", parser.AgentCodex, &parent, 235},
-	}
-	for _, row := range rows {
-		insertSession(t, d, row.id, "example", func(s *Session) {
-			s.Agent = string(row.agent)
-			s.ParserParentSessionID = row.parserParent
-		})
-		require.NoError(t, d.SetSessionDataVersion(ctx, row.id, 234))
-	}
-	require.NoError(t, d.Update(ctx, func(tx *sql.Tx) error {
-		if err := writeUserVersion(ctx, tx, 234); err != nil {
-			return err
-		}
-		return advanceDataVersionForArchive(ctx, tx, 235, false)
-	}))
-	for _, row := range rows {
-		assert.Equal(t, row.wantVersion, d.GetSessionDataVersion(ctx, row.id), row.id)
 	}
 }

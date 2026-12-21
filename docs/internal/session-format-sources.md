@@ -844,8 +844,7 @@ fixtures retain this field; missing identities remain source-local.
     that transcript like a recorded fork: only the leading lines its uuid set
     covers are dropped, and the link stands when the transcript is absent. A
     transcript with no line of its own keeps the first-`sessionId` link.
-    `TestClaudeResumeCopyTrimsAndLinksNearestParent` and the `resume_copy_*`
-    corpus inputs cover this.
+    `TestClaudeResumeCopyTrimsAndLinksNearestParent` covers this.
 
 ## OpenClaude (`openclaude`)
 
