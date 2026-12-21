@@ -40,11 +40,20 @@ func SelectSessionUsageRows(
 		CanonicalTokenCoverageBySession: coverage,
 	}
 	seen := make(map[UsageDedupToken]struct{})
+	type sessionResponse struct{ sessionID, messageID, requestID string }
+	responseOutput := make(map[sessionResponse]int)
 	for i, row := range rows {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		result.RawOutputTokensBySession[row.SessionID] += row.OutputTokens
+		output := row.OutputTokens
+		if row.ClaudeMessageID != "" {
+			key := sessionResponse{row.SessionID, row.ClaudeMessageID, row.ClaudeRequestID}
+			prev := responseOutput[key]
+			output = max(output-prev, 0)
+			responseOutput[key] = prev + output
+		}
+		result.RawOutputTokensBySession[row.SessionID] += output
 		discard := func() {
 			result.DeduplicatedOutputTokens[row.SessionID] += row.OutputTokens
 			if row.Contributes {

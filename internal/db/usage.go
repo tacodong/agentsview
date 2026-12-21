@@ -3619,14 +3619,12 @@ func (db *DB) getSessionUsageLegacy(
 	if err != nil {
 		return nil, err
 	}
-	deduplicatedOutputTokens := 0
 	seen := make(map[activity.UsageDedupToken]struct{})
 	for i, r := range usageRows {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		if !snapshotMask[i] {
-			deduplicatedOutputTokens += snapshotRows[i].OutputTokens
 			continue
 		}
 		if !activity.KeepSessionUsageRow(seen, r.UsageIdentity()) {
@@ -3713,7 +3711,7 @@ func (db *DB) getSessionUsageLegacy(
 		SessionID:         sess.ID,
 		Agent:             sess.Agent,
 		Project:           sess.Project,
-		TotalOutputTokens: max(sess.TotalOutputTokens-deduplicatedOutputTokens, 0),
+		TotalOutputTokens: sess.TotalOutputTokens,
 		PeakContextTokens: sess.PeakContextTokens,
 		HasTokenData:      sess.HasTotalOutputTokens || sess.HasPeakContextTokens,
 		Models:            models,
