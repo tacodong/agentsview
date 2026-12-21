@@ -70,9 +70,13 @@ waits up to 20 seconds for a fetch and then shows a slower machine as
 
 When a fetch fails, the machine shows **Fetch failed** with a short reason,
 such as an unreachable host, and keeps the sessions from its last successful
-fetch. A machine running an AgentsView release without the Fleet operation
-reports an unknown remote-sync operation; update it, or remove its
-`agentsview` from `PATH` so the matching binary is installed instead.
+fetch.
+
+Run the same AgentsView release on every machine. The page runs its own
+release on each other machine, and that release can't read an archive an older
+release wrote. Such a machine reports that it needs an upgrade. A machine whose
+`agentsview` on `PATH` predates the Fleet page reports an unknown remote-sync
+operation.
 
 Sessions on this machine link to their transcripts. Sessions on other machines
 show their session ID only; open AgentsView on that machine to read one.

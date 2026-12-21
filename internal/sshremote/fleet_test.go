@@ -3,8 +3,8 @@ package sshremote
 import (
 	"bytes"
 	"database/sql"
-	"errors"
 	"encoding/json/v2"
+	"errors"
 	"path/filepath"
 	"testing"
 	"time"
