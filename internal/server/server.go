@@ -155,6 +155,7 @@ type Server struct {
 	version               VersionInfo
 	chrome                chromeHost
 	dataDir               string
+	fleet                 fleetState
 
 	httpRemoteCleanupRegistry *remotesync.CleanupRegistry
 
@@ -272,6 +273,11 @@ type Server struct {
 	rawSyncJobHealth  RawSyncJobHealth
 
 	ensurePricing func(context.Context, *db.DB) error
+
+	// vikunja holds the Vikunja title client; vikunjaHTTP overrides its
+	// HTTP client in tests.
+	vikunja     vikunjaState
+	vikunjaHTTP *http.Client
 }
 
 type insightGenerationOptionsContextKey struct{}
@@ -888,6 +894,9 @@ func (s *Server) routes() {
 	s.registerTypedAPIRoutes()
 	s.registerMemoryRefreshRoute()
 	s.registerTelemetryCaptureRoute()
+	s.registerAttentionRoute()
+	s.registerVikunjaRoutes()
+	s.registerFleetRoute()
 
 	if s.pprofEnabled {
 		s.handleHTTP(&huma.Operation{Method: http.MethodGet, Path: "/debug/pprof/", Hidden: true}, httppprof.Index)

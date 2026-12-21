@@ -1,0 +1,52 @@
+{
+  "nav_attention": "要対応",
+  "attention_title": "要対応",
+  "attention_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "直近 {countLabel} 時間に動きがあり、対応が必要かもしれないセッションです。「確定」はエージェントが書いた記録に、「推定」は無応答の時間だけに基づきます。",
+        "countPlural=other": "直近 {countLabel} 時間に動きがあり、対応が必要かもしれないセッションです。「確定」はエージェントが書いた記録に、「推定」は無応答の時間だけに基づきます。"
+      }
+    }
+  ],
+  "attention_loading": "要対応のセッションを読み込み中...",
+  "attention_empty": "今対応が必要なものはありません",
+  "attention_empty_desc": "質問してきた、エラーで停止した、ターンの途中で止まった、ターンを終えたセッションがここに表示されます。",
+  "attention_refresh": "更新",
+  "attention_show_reviewed": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "確認済み {countLabel} 件を表示",
+        "countPlural=other": "確認済み {countLabel} 件を表示"
+      }
+    }
+  ],
+  "attention_mark_reviewed": "確認済みにする",
+  "attention_mark_reviewed_label": "確認済みにする: {title}",
+  "attention_reviewed": "確認済み",
+  "attention_truncated": "1 回の確認で扱える数より多くのセッションが動いていたため、古いものは省きました。",
+  "attention_untitled": "無題のセッション",
+  "attention_last_activity": "{time}に活動",
+  "attention_pending_tools": "{tools} を待機中",
+  "attention_kind_question": "質問があります",
+  "attention_kind_error": "エラーで停止",
+  "attention_kind_pending": "承認待ちの可能性",
+  "attention_kind_stalled": "ターンの途中で停止",
+  "attention_kind_finished": "ターンを終了",
+  "attention_evidence_confirmed": "確定",
+  "attention_evidence_inferred": "推定",
+  "attention_signal_ask_user_question": "AskUserQuestion が未回答",
+  "attention_signal_request_user_input": "最後のターンに request_user_input",
+  "attention_signal_api_error": "API エラーを記録",
+  "attention_signal_turn_complete": "エージェントがターンを終了",
+  "attention_signal_tool_call_pending": "未完了のツール呼び出しかターン、現在無応答",
+  "attention_signal_truncated": "記録の途中で終わっている、現在無応答",
+  "attention_signal_tool_result_last": "最後の記録がツール結果、現在無応答",
+  "attention_group_by": "グループ化",
+  "attention_group_status": "状態",
+  "attention_group_repository": "リポジトリ"
+}

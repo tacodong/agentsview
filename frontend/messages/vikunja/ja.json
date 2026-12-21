@@ -1,0 +1,23 @@
+{
+  "vikunja_tasks": "Vikunja タスク",
+  "vikunja_open_task": "Vikunja でタスク #{id} を開く",
+  "vikunja_open_task_titled": "Vikunja で「{title}」(#{id})を開く",
+  "vikunja_task_done": "完了",
+  "vikunja_source_agent": "エージェントが Vikunja でこのタスクを変更しました",
+  "vikunja_source_manual": "手動でリンク",
+  "vikunja_link_task": "タスクをリンク",
+  "vikunja_link_placeholder": "タスク番号または URL",
+  "vikunja_link_submit": "リンク",
+  "vikunja_link_cancel": "キャンセル",
+  "vikunja_link_invalid": "タスク番号、#番号、またはタスク URL を入力してください",
+  "vikunja_link_failed": "リンクを変更できませんでした: {error}",
+  "vikunja_unlink": "タスク #{id} への手動リンクを削除",
+  "vikunja_show_sessions": "このタスクのセッション",
+  "vikunja_hide_sessions": "セッションを隠す",
+  "vikunja_sessions_loading": "セッションを読み込み中...",
+  "vikunja_sessions_failed": "セッションを読み込めませんでした: {error}",
+  "vikunja_sessions_truncated": "最新のセッションのみ表示しています",
+  "vikunja_this_session": "このセッション",
+  "vikunja_untitled_session": "無題のセッション",
+  "vikunja_links_failed": "Vikunja タスクのリンクを読み込めませんでした: {error}"
+}

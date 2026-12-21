@@ -1,0 +1,52 @@
+{
+  "nav_attention": "Diqqət tələb edir",
+  "attention_title": "Diqqət tələb edir",
+  "attention_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Son {countLabel} saatda aktiv olan və sizə ehtiyacı ola biləcək sessiyalar. Təsdiqlənmiş elementlər agentin yazdığı qeydə, ehtimal olunanlar isə sükuta əsaslanır.",
+        "countPlural=other": "Son {countLabel} saatda aktiv olan və sizə ehtiyacı ola biləcək sessiyalar. Təsdiqlənmiş elementlər agentin yazdığı qeydə, ehtimal olunanlar isə sükuta əsaslanır."
+      }
+    }
+  ],
+  "attention_loading": "Diqqət tələb edən sessiyalar yüklənir...",
+  "attention_empty": "Hazırda sizi gözləyən heç nə yoxdur",
+  "attention_empty_desc": "Sizə sual verən, xəta ilə dayanan, növbənin ortasında susan və ya növbəni bitirən sessiyalar burada görünür.",
+  "attention_refresh": "Yenilə",
+  "attention_show_reviewed": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Baxılmış {countLabel} sessiyanı göstər",
+        "countPlural=other": "Baxılmış {countLabel} sessiyanı göstər"
+      }
+    }
+  ],
+  "attention_mark_reviewed": "Baxılmış kimi qeyd et",
+  "attention_mark_reviewed_label": "Baxılmış kimi qeyd et: {title}",
+  "attention_reviewed": "Baxılıb",
+  "attention_truncated": "Bir yoxlamanın əhatə etdiyindən çox sessiya aktiv idi, ona görə ən köhnələri buraxıldı.",
+  "attention_untitled": "Adsız sessiya",
+  "attention_last_activity": "aktiv: {time}",
+  "attention_pending_tools": "{tools} gözlənilir",
+  "attention_kind_question": "Sizə sual verib",
+  "attention_kind_error": "Xəta ilə dayanıb",
+  "attention_kind_pending": "Təsdiq gözləyə bilər",
+  "attention_kind_stalled": "Növbənin ortasında ilişib",
+  "attention_kind_finished": "Növbəsini bitirib",
+  "attention_evidence_confirmed": "Təsdiqlənib",
+  "attention_evidence_inferred": "Ehtimal",
+  "attention_signal_ask_user_question": "AskUserQuestion cavabsızdır",
+  "attention_signal_request_user_input": "son növbədə request_user_input var",
+  "attention_signal_api_error": "API xətası qeydə alınıb",
+  "attention_signal_turn_complete": "agent növbəsini bitirib",
+  "attention_signal_tool_call_pending": "bitməmiş alət çağırışı və ya növbə, indi sakit",
+  "attention_signal_truncated": "qeyd yarımçıq bitir, indi sakit",
+  "attention_signal_tool_result_last": "son qeyd alət nəticəsidir, indi sakit",
+  "attention_group_by": "Qruplaşdır",
+  "attention_group_status": "Vəziyyət",
+  "attention_group_repository": "Repozitoriya"
+}

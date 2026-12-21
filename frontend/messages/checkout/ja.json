@@ -1,0 +1,12 @@
+{
+  "checkout_branch": "ブランチ",
+  "checkout_worktree": "ワークツリー",
+  "checkout_detached": "デタッチされた HEAD",
+  "checkout_tooltip_branch": "ブランチ: {branch}",
+  "checkout_tooltip_detached": "デタッチされた HEAD",
+  "checkout_tooltip_no_branch": "ブランチの記録なし",
+  "checkout_tooltip_worktree": "ワークツリー: {worktree}（フォルダーのパスから推定）",
+  "checkout_tooltip_folder": "フォルダー: {folder}",
+  "checkout_worktree_derived": "リンクされたワークツリー（フォルダーのパスから推定）",
+  "checkout_copy_branch": "ブランチをコピー: {value}"
+}

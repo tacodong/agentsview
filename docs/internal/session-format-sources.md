@@ -1,5 +1,5 @@
 ---
-last_edited: 2026-12-12
+last_edited: 2026-12-21
 ---
 
 # Session Format Source Inventory
@@ -657,8 +657,14 @@ fixtures retain this field; missing identities remain source-local.
   records of one `message.id`, so the parser cannot coalesce them. No
   `message.id` appeared with more than one `requestId`. The `message.id` alone
   therefore identifies the response; `requestId` joins the identity only when
-  the transcript records it. Session-owned dimensions and display metadata
-  also come from that earliest transcript. Numeric-string token values remain
+  the transcript records it. The stored session output total applies the same
+  identity within the session: it counts each response once, at its largest
+  output snapshot, including when an incremental sync appends the rest of a
+  response the session already stores, so it matches the session's usage
+  rows (`TestClaudeSplitResponseSessionTotalAcrossSyncs`). Sessions parsed
+  before that rule keep their larger total until a full resync.
+  Session-owned dimensions and display metadata also come from that earliest
+  transcript. Numeric-string token values remain
   accepted as compatibility input and are normalized before snapshot
   comparison on every backend. The SQLite and PostgreSQL read the exact
   top-level token path and nested server-tool path even in supported malformed
@@ -825,6 +831,51 @@ fixtures retain this field; missing identities remain source-local.
   Code 2.1.345: a launched fork records its `fork` entry before its
   `subprocess` entry, and a fresh process that the fork launches records only
   its own `subprocess` entry.
+
+    Resumed Claude Desktop transcripts (observed 2026-12-21 in transcripts
+    written by Claude Desktop's bundled Claude Code 2.1.309 to 2.1.352; no
+    public source) copy the earlier conversation without `forkedFrom` markers
+    or a `sessionKind:"bg"` stamp. Every copied line keeps its uuid and the
+    `sessionId` of the session that wrote it, so a resume of a resume opens
+    with its grandparent's lines, then its parent's, then its own. Each copied
+    uuid was present in the transcript its `sessionId` names, and the first
+    own entry's `parentUuid` pointed into the copy. Their `derived-from`
+    records pair each `via:"fork"` entry with a `via:"clear"` entry for the
+    same session, so the record names no parent. The parser therefore takes
+    the `sessionId` of the last copied chain line before the first line
+    carrying the transcript's own `sessionId` as the parent and trims against
+    that transcript like a recorded fork: only the leading lines its uuid set
+    covers are dropped, and the link stands when the transcript is absent. A
+    transcript with no line of its own keeps the first-`sessionId` link.
+    `TestClaudeResumeCopyTrimsAndLinksNearestParent` covers this.
+
+- **Attention signals (observed 2026-12-21):** On the `<synthetic>` assistant
+  notice Claude Code writes in place of a failed reply, it also writes
+  `isApiErrorMessage: true` and an `error` kind; `rate_limit`, `server_error`,
+  `authentication_failed`, and `unknown` were seen in recent local
+  transcripts. Its other `<synthetic>` replies, such as
+  `No response requested.`, carry no flag. The parser stores flagged notices
+  with `source_subtype` `api_error` (`claudeEntrySubtype` in
+  `internal/parser/claude.go`), and Needs Attention reports a session whose
+  last record is one as a confirmed error. Sessions stored before this change
+  keep an empty subtype until a full reparse. An open permission prompt writes
+  nothing: the transcript ends on the unanswered `tool_use`, as it does while
+  a tool runs, so Needs Attention can only infer it from silence. An
+  `AskUserQuestion` `tool_use` with no `tool_result` is the agent's own
+  question, read from `questions[0].question`, and counts as confirmed.
+  `TestClaudeAPIErrorSubtype` and `TestClassify` cover these cases.
+
+- **Vikunja task links (observed 2026-12-21):** Claude Code records a call to
+  an MCP server registered as `vikunja` as a `tool_use` named
+  `mcp__vikunja__<tool>` whose `input` holds the tool's arguments, and the
+  archive stores that input as `input_json`. In recent local transcripts the
+  write tools (`task_comments_create`, `task_comments_update`,
+  `task_comments_delete`, `tasks_update`, `task_assignees_create`,
+  `task_assignees_delete`) name their task as `task`, written as a number or a
+  numeric string; older `tasks_update` calls name it as `id`. For comment
+  tools `id` is the comment, so `internal/vikunja` reads `id` only for
+  `tasks_update`. The link is read from stored rows at query time; parsing is
+  unchanged. `TestTasksInToolCall` covers these shapes.
 
 ## OpenClaude (`openclaude`)
 
@@ -1073,6 +1124,38 @@ fixtures retain this field; missing identities remain source-local.
   `TestCodexRecordMirrorUsesRecordThreadTotal`,
   `TestCodexRecordMirrorAfterCompactionCountsEachResponseOnce`, and
   `TestCodexPostCompactionIncrementalMatchesFullParse` cover these cases.
+
+- **Inherited usage on paginated rollouts (checked 2026-12-21 at
+  `57a86aa4a619b4df16421777106c529f88d16776`):** A revert page or a
+  referenced fork names its `history_base` and does not copy the base's
+  records. Resume and fork seed the session's token info from the base's last
+  `token_count`
+  ([resume](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L1944-L1949),
+  [fork](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L1990-L1995)), and
+  [`update_rate_limits`](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L6409-L6416)
+  and
+  [`set_total_tokens_full`](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L6446-L6453)
+  emit that info unchanged. So the rollout can open with a `token_count` that
+  repeats the base's last call and cumulative total before its own first
+  response, and the base has already counted that call. A read-only scan of
+  1,836 local rollouts found 161 with `history_base` (119 revert pages, 42
+  forks). 10 pages and 1 fork wrote such a `token_count`, one page had no
+  response of its own, and each such event came before the file's first model
+  output. No `token_count` after a file's first model output repeated one of
+  its base's. The parser treats a `token_count` in a rollout with
+  `history_base`, before that file's first model output item or usage record,
+  as inherited: it seeds the cumulative baseline and counts nothing. Model output is an assistant
+  `message`, `reasoning`, or a `*_call` item in the
+  [response schema](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/protocol/src/models.rs#L1141-L1427);
+  user, developer, and inter-agent messages and tool outputs are inputs.
+  Checkpoint flag bit 9 carries the open state across appends without a
+  checkpoint version change; older cursors decode it as closed. Rollouts
+  without `history_base` keep their first `token_count`. The same mechanism
+  causes [#3931](https://github.com/kenn-io/agentsview/issues/3931) for
+  paginated forks. This fork keeps upstream's data version, so existing
+  archives need one `agentsview source sync --full`.
+  `TestCodexPaginatedRolloutSkipsInheritedTokenCount` and
+  `TestCodexCursorStateCheckpointRoundTrip` cover this behavior.
 
 - **Archived shell argv:** Older Codex shell calls record `command` as an
   argument array, including `bash -lc` scripts. Commit links read these arrays
@@ -1993,6 +2076,30 @@ fixtures retain this field; missing identities remain source-local.
   HTTP regression `TestHostedResumeUsesCapturedProviderIdentity` checks
   commands for both base and variant URLs. This is an Agentsview integration
   check; the producer format is unchanged.
+
+- **Attention signals (observed 2026-12-21):** Recent local Codex Desktop
+  rollouts persist `task_started`, `task_complete`, and `turn_aborted`
+  (`reason: "interrupted"`) event messages but no approval-request or error
+  event, so a turn waiting for approval looks like any unfinished turn and
+  Needs Attention infers it from silence. Codex Desktop records a question to
+  the user as a `request_user_input_async` `function_call` whose arguments
+  hold `questions[].title` and `options`; its output is `{"accepted":true}` at
+  once and the turn then completes. Needs Attention therefore counts a
+  `request_user_input_async` call after the last prompt of a completed turn
+  as a confirmed question. `TestClassify` covers both cases.
+
+- **Vikunja task links (observed 2026-12-21):** Recent local Codex Desktop
+  rollouts run MCP tools from code mode: the archive stores the `exec`
+  `custom_tool_call` script, such as
+  `await tools.mcp__vikunja__task_comments_create({task: 42, comment: ...})`.
+  The rollout also writes an `event_msg` `item_completed` with an
+  `McpToolCall` item (`server`, `tool`, `arguments`), but the parser does not
+  store it, and storing it would change parser output. `internal/vikunja`
+  therefore reads literal `task` arguments (and `id` for `tasks_update`) from
+  the stored script, skipping string contents so comment text is never taken
+  for an argument; a task passed as a variable is not linked. All 409 such
+  calls sampled in a local archive passed a literal task number.
+  `TestTasksInToolCall` covers these shapes.
 
 ## TraeX (`traex`)
 
@@ -5999,6 +6106,37 @@ schemas keep their existing ordering behavior.
   identifies the call. Data version 199 reparses `antigravity` and
   `antigravity-cli` sources in place.
 
+- **Typed tool bodies (checked 2026-12-21):** Older builds write a tool's
+  output in a typed body instead of `generic`. The descriptors embedded in the
+  Antigravity 2.42.0 macOS `language_server` (SHA-256
+  `9280007552372f173c275e62891deec87361f016411e28ee97007771ec5cda81`) name
+  them: `grep_search` 13 (`raw_output` 3), `view_file` 14 (`content` 4),
+  `list_directory` 15 (`results` 3 → `name` 1, `is_dir` 2), `run_command` 28
+  (`combined_output` 21 → `full` 1), `read_url_content` 40 (`web_document` 2
+  → `text` 2), and `search_web` 42 (`summary` 5). In 24 local conversations
+  from mid-2026 builds, 861 `run_command` steps (815 with combined output),
+  105 `view_file`, 52 `list_directory`, 20 `grep_search`, 51 `search_web`, and
+  2 `read_url_content` steps each repeat their call in `metadata.tool_call`,
+  and none has a brain transcript. The decoder reads these fields as the
+  call's result; `combined_output_snapshot` (26) was never set without 21.
+  Other typed bodies, such as `code_action`, still give no output.
+
+- **End time (checked 2026-12-21):** `annotations/<uuid>.pbtxt` records
+  `last_user_view_time`, the last time the user opened the conversation. It
+  is not activity: in 24 local conversations from mid-2026 builds, 14 carried
+  the same view time six months after their last step. The session ends with
+  its newest message. The annotation still changes the fingerprint for
+  titles.
+
+- **Ending (checked 2026-12-21):** `steps.status` and the payload's field 4
+  are a `CortexStepStatus` (`DONE` 3, `CANCELED` 6, `ERROR` 7, among others in
+  the 2.42.0 descriptors). Antigravity's agent loop ends a turn with a planner
+  response that calls no tool. When the last non-system step of a database
+  transcript is such a response with status `DONE`, the session's termination
+  status is `awaiting_user`; a final planner call with no step that ran it is
+  `tool_call_pending`; anything else is `clean`. A sidecar or brain-transcript
+  stand-in records no status and leaves the ending unknown.
+
 - **Agentsview:** `internal/parser/antigravity.go`,
   `internal/parser/antigravity_proto.go`,
   `internal/parser/antigravity_brain_transcript.go`, and
@@ -6149,12 +6287,45 @@ schemas keep their existing ordering behavior.
   Agentsview normalizes display labels and effort-qualified slugs into a base
   model slug (`gemini-4-neon`, `gemini-3.5-flash`, `gemini-3.7-flash`) and
   stores the reasoning level (`high`, `low`, `medium`, `minimal`, `xhigh`,
-  `max`, `thinking`) in `messages.reasoning_effort`. Observed serving canary
-  suffixes (such as `-exp-b`) still normalize against the covering executor
-  model while preserving distinct product models ending in generic `-exp`
-  (such as `gemini-2.0-flash-exp`). Data version 186 reparses existing
-  `antigravity` and `antigravity-cli` sources in place. Agentsview avoids
-  double counting and catalog-prices usage. No provider USD cost is consumed.
+  `max`, `thinking`) in `messages.reasoning_effort`. Reverified 2026-12-19
+  against local Antigravity CLI 1.5.31 and 1.6.1 conversation databases:
+  `model_display_name` dropped the `4` from Gemini 4 labels
+  (`Gemini Neon (High)`, `Gemini Carbon (Medium)`, `Gemini Hydrogen (High)`)
+  while `response_model` continues to record the versioned slug
+  (`gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`), and
+  `Gemini Helium (High)` records `gemini-helium`. When `response_model`
+  inserts one numeric generation token after the family prefix of a
+  versionless display slug, Agentsview adopts `response_model` so multi-day
+  sessions do not split across versionless and versioned slugs. Data version
+  235 reparses existing `antigravity` and `antigravity-cli` sources in place.
+  Rechecked 2026-12-21 against local Antigravity IDE conversations, whose
+  prompt context records the user's `Model Selection`. Generations with no
+  `model_display_name` write `response_model` `gemini-3-flash-a` (1,402
+  generations in 14 conversations; 12 record selecting Gemini 3.5 Flash and 2
+  record no selection) and `gemini-3.8-flash-n` (188 generations in 2
+  conversations selecting `Gemini 3.8 Flash (Medium)` under executor
+  `gemini-3.8-flash-medium`); generations with a display name pair `-n` with
+  `Gemini 3.8 Flash (High)`. Agentsview maps `gemini-3-flash-a` to
+  `gemini-3.5-flash` without an effort: for Gemini 3.5 Flash the executor
+  suffix does not follow the selection (conversations that only select `Low`
+  run `gemini-3.5-flash-extra-low`, only `Medium` run `gemini-3.5-flash-low`,
+  and only `High` run `gemini-3-flash-agent`). `-n` is a serving suffix
+  stripped like `-exp-b`, so the covering executor supplies model and
+  effort. Orchestrator mode writes
+  `Orchestrator (Argon)` (response `gemini-pro-orchestrator-g1-pro`) for the
+  orchestrator and `Gemini 4 Hydrogen (Orchestrator)` (response
+  `gemini-flash-worker-agy`) for its workers, in 218 generations across 2
+  conversations. The worker label names its model before the mode, so it
+  becomes `gemini-4-hydrogen`. The orchestrator label names only the element,
+  so it becomes the versionless `gemini-argon`, which pricing aliases to
+  Gemini 4 Argon. No data version change; existing archives take these on a
+  full resync (`agentsview source sync --full`).
+  Observed serving canary suffixes (such as `-exp-b`) still normalize against
+  the covering executor model while preserving distinct product models ending
+  in generic `-exp` (such as `gemini-2.0-flash-exp`). Data version 186
+  reparses existing `antigravity` and `antigravity-cli` sources in place.
+  Agentsview avoids double counting and catalog-prices usage. No provider USD
+  cost is consumed.
 
 - **Prompt envelope (checked 2026-11-01):** The brain transcript reported in
   [agentsview#2548](https://github.com/kenn-io/agentsview/issues/2548) wraps

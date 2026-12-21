@@ -1588,6 +1588,11 @@ const SourceSubtypeCodexPatchEvent = "codex_patch_event"
 // the session keeps its provider-owned session kind.
 const SourceSubtypeAcceptedPlan = "accepted_plan"
 
+// SourceSubtypeAPIError marks the notice Claude Code writes in place of a
+// model reply when a request fails (isApiErrorMessage: true), such as a rate
+// limit, a sign-in failure, or an unreachable API.
+const SourceSubtypeAPIError = "api_error"
+
 // Transcript fidelity values for ParsedSession.TranscriptFidelity. Empty
 // is treated as full (no degradation signalled).
 const (
@@ -2113,13 +2118,16 @@ func accumulateMessageTokenUsageContext(
 	messages []ParsedMessage,
 ) error {
 	sess.aggregateTokenPresenceKnown = true
+	var output ResponseOutputTotal
+	output.AddTotal(sess.TotalOutputTokens)
 	for i, m := range messages {
 		if err := contextErrEvery(ctx, i); err != nil {
 			return err
 		}
 		if m.HasOutputTokens {
 			sess.HasTotalOutputTokens = true
-			sess.TotalOutputTokens += m.OutputTokens
+			output.Add(m.ClaudeMessageID, m.ClaudeRequestID, m.OutputTokens)
+			sess.TotalOutputTokens = output.Total()
 		}
 		if m.HasContextTokens {
 			sess.HasPeakContextTokens = true
@@ -2130,6 +2138,58 @@ func accumulateMessageTokenUsageContext(
 	}
 	return ctx.Err()
 }
+
+// ResponseOutputTotal sums message output tokens, counting each Claude
+// response once. Claude Code writes one record per content block of a
+// response, and every record repeats the response's cumulative usage;
+// a tool_result written between two blocks keeps the parser from merging
+// them, so one response can reach the session as several messages. The
+// rows of one response share (message id, request id), and the response
+// counts at the largest output any of them carries, the rule the usage
+// queries apply (snapshotRankedDailyUsageRowsSQL). Messages without a
+// Claude message id add their output as is.
+type ResponseOutputTotal struct {
+	total     int
+	responses map[responseOutputKey]int
+}
+
+type responseOutputKey struct{ messageID, requestID string }
+
+// Seed records output already counted for a response, so that a later Add
+// for the same response adds only the increase. The total does not change.
+func (t *ResponseOutputTotal) Seed(messageID, requestID string, output int) {
+	if messageID == "" {
+		return
+	}
+	key := responseOutputKey{messageID, requestID}
+	if t.responses == nil {
+		t.responses = make(map[responseOutputKey]int)
+	}
+	if prev, ok := t.responses[key]; !ok || output > prev {
+		t.responses[key] = output
+	}
+}
+
+// Add counts one message's output tokens.
+func (t *ResponseOutputTotal) Add(messageID, requestID string, output int) {
+	if messageID == "" {
+		t.total += output
+		return
+	}
+	key := responseOutputKey{messageID, requestID}
+	prev, ok := t.responses[key]
+	if ok && output <= prev {
+		return
+	}
+	t.total += output - prev
+	t.Seed(messageID, requestID, output)
+}
+
+// AddTotal adds output counted elsewhere, such as a stored session total.
+func (t *ResponseOutputTotal) AddTotal(output int) { t.total += output }
+
+// Total returns the output counted so far.
+func (t *ResponseOutputTotal) Total() int { return t.total }
 
 // applyUsageEventTokenTotals recomputes session token totals from the
 // usage-event set whenever events exist. Callers must only use it when

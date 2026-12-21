@@ -439,6 +439,20 @@ describe("SessionList visible hydration", () => {
     );
   });
 
+  it("hydrates named rows for their branch, and skips rows whose details are loaded", async () => {
+    sessions.sessions = [
+      makeSession({ id: "named", display_name: "Fix the login form", is_index_only: true }),
+      makeSession({ id: "loaded", display_name: "Bump deps", is_index_only: true }),
+    ];
+    sessions.details.set("loaded", makeSession({ id: "loaded", git_branch: "main" }));
+    const hydrate = vi.spyOn(sessions, "hydrateVisibleSessions").mockResolvedValue(undefined);
+
+    component = mount(SessionList, { target: document.body });
+    await tick();
+
+    expect(hydrate).toHaveBeenCalledWith(["named"], sessions.sidebarIndexVersion);
+  });
+
   it("paints stored titles immediately after an identical index reload", async () => {
     const row = { ...makeSession({ id: "reload-row" }), is_teammate: false };
     vi.spyOn(SessionsService, "getApiV1SessionsSidebarIndex").mockResolvedValue({

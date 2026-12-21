@@ -58,6 +58,7 @@ func (c *Config) validateSections() error {
 		{ScopeInsights, "[insights]", func() error { return resolveInsightsSecrets(&c.Insights) }},
 		{ScopeServer, "[image_text]", c.ImageText.Validate},
 		{ScopeServer, "[friction]", c.Friction.Validate},
+		{ScopeServer, "[vikunja]", c.Vikunja.Validate},
 		{ScopeServer, "[kata]", func() error { return resolveKataSecrets(&c.Kata) }},
 		{ScopePG, "[pg]", func() error { return c.pgConfigErr }},
 		{ScopeClickHouse, "[clickhouse]", func() error { return c.clickHouseConfigErr }},

@@ -2153,6 +2153,65 @@ func (db *DB) MaxOrdinal(ctx context.Context, sessionID string) int {
 	return int(n.Int64)
 }
 
+// ClaudeResponseOutput is the largest output a session stores for one
+// Claude response.
+type ClaudeResponseOutput struct {
+	MessageID, RequestID string
+	OutputTokens         int
+}
+
+// claudeResponseOutputRows selects the stored rows of a session's Claude
+// responses that the session output total counts. The eligibility matches
+// the usage queries and idx_messages_claude_snapshot, so a lookup by
+// message id seeks that index instead of reading every row of the session.
+const claudeResponseOutputRows = `
+	has_output_tokens != 0
+	AND token_usage != ''
+	AND model != ''
+	AND model != '<synthetic>'
+	AND claude_message_id != ''`
+
+// ClaudeResponseOutputs returns, for each Claude response of sessionID whose
+// message id is in messageIDs, the largest output stored on its rows. The
+// sync engine seeds an appended chunk's session total with it, so a response
+// a tool_result split across two syncs counts once.
+func (db *DB) ClaudeResponseOutputs(
+	ctx context.Context, sessionID string, messageIDs []string,
+) ([]ClaudeResponseOutput, error) {
+	var out []ClaudeResponseOutput
+	for chunk := range slices.Chunk(messageIDs, maxSQLVars-1) {
+		args := make([]any, 0, len(chunk)+1)
+		for _, id := range chunk {
+			args = append(args, id)
+		}
+		args = append(args, sessionID)
+		rows, err := db.getReader().Query(ctx, `
+			SELECT claude_message_id, claude_request_id, MAX(output_tokens)
+			FROM messages
+			WHERE claude_message_id IN (`+placeholderList(len(chunk))+`)
+			  AND session_id = ?
+			  AND`+claudeResponseOutputRows+`
+			GROUP BY claude_message_id, claude_request_id`, args...)
+		if err != nil {
+			return nil, fmt.Errorf("reading Claude response outputs of %s: %w", sessionID, err)
+		}
+		for rows.Next() {
+			var r ClaudeResponseOutput
+			if err := rows.Scan(&r.MessageID, &r.RequestID, &r.OutputTokens); err != nil {
+				_ = rows.Close()
+				return nil, fmt.Errorf("scanning Claude response outputs of %s: %w", sessionID, err)
+			}
+			out = append(out, r)
+		}
+		err = rows.Err()
+		_ = rows.Close()
+		if err != nil {
+			return nil, fmt.Errorf("reading Claude response outputs of %s: %w", sessionID, err)
+		}
+	}
+	return out, nil
+}
+
 // LastClaudeMessageID returns the claude_message_id of the
 // highest-ordinal assistant message in a session whose
 // claude_message_id is non-empty, or "" if none exists. The sync

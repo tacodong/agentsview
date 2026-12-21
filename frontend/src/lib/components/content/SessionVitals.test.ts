@@ -445,6 +445,41 @@ describe("SessionVitals", () => {
     await vi.waitFor(() => expect(writeText).toHaveBeenNthCalledWith(2, traceSession.cwd));
   });
 
+  it("adds the recorded branch and the worktree derived from the folder", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    component = mount(SessionVitals, {
+      target: document.body,
+      props: {
+        sessionId: traceSession.id,
+        session: { ...traceSession, git_branch: "feature/trace-context" },
+      },
+    });
+    await tick();
+    await tick();
+
+    const rows = document.querySelectorAll(".context-row");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]?.querySelector(".context-hint")?.textContent?.trim()).toBe(
+      "Worktree: trace-context (derived from the folder path)",
+    );
+    expect(rows[2]?.querySelector(".context-label")?.textContent?.trim()).toBe("Branch");
+    screen.getByRole("button", { name: "Copy branch: feature/trace-context" }).click();
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("feature/trace-context"));
+  });
+
+  it("shows no branch row or worktree hint when neither was recorded or derived", async () => {
+    component = mount(SessionVitals, {
+      target: document.body,
+      props: { sessionId: traceSession.id, session: { ...traceSession, cwd: "/repos/agentsview" } },
+    });
+    await tick();
+    await tick();
+
+    expect(document.querySelectorAll(".context-row")).toHaveLength(2);
+    expect(document.querySelector(".context-hint")).toBeNull();
+  });
+
   it("links pull requests in a new tab", async () => {
     const session: Session = {
       ...traceSession,

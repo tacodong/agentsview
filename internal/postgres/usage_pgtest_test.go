@@ -884,6 +884,12 @@ func TestStoreGetSessionUsagePricesClaudeKeyVariants(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			_, store := prepareUsageSchema(t, usageTestSchema)
 			ctx := t.Context()
+			// A parse stores a Claude response's output once, at its
+			// largest snapshot.
+			storedOutput := tc.firstOutput + tc.lastOutput
+			if tc.messageID != "" {
+				storedOutput = max(tc.firstOutput, tc.lastOutput)
+			}
 			_, err := store.DB().ExecContext(ctx, `
 				INSERT INTO model_pricing (
 					model_pattern, input_microdollars_per_mtok, output_microdollars_per_mtok,
@@ -898,7 +904,7 @@ func TestStoreGetSessionUsagePricesClaudeKeyVariants(t *testing.T) {
 				) VALUES (
 					'claude:usage-source', 'test-machine', 'proj', 'claude-code',
 					'2026-03-12T10:00:00Z'::timestamptz, 2, 1, $1, $2
-				)`, tc.firstOutput+tc.lastOutput, tc.messageID != "")
+				)`, storedOutput, tc.messageID != "")
 			require.NoError(t, err, "insert session")
 			_, err = store.DB().ExecContext(ctx, `
 				INSERT INTO messages (
@@ -1900,7 +1906,7 @@ func TestStoreSessionUsageWithSubagentsParity(t *testing.T) {
 			user_message_count, parent_session_id, relationship_type,
 			total_output_tokens, has_total_output_tokens
 		) VALUES
-			('pg-sub-parent', 'test', 'project', 'claude', '2026-05-20T09:00:00Z', 3, 1, NULL, '', 705, true),
+			('pg-sub-parent', 'test', 'project', 'claude', '2026-05-20T09:00:00Z', 3, 1, NULL, '', 700, true),
 			('agent-pg-a', 'test', 'project', 'claude', '2026-05-20T09:01:00Z', 2, 0, 'pg-sub-parent', 'subagent', 1500, true),
 			('agent-pg-b', 'test', 'project', 'claude', '2026-05-20T09:02:00Z', 1, 0, 'pg-sub-parent', 'subagent', 100, true),
 			('agent-pg-dedup-only', 'test', 'project', 'claude', '2026-05-20T09:03:00Z', 1, 0, 'pg-sub-parent', 'subagent', 500, true)`)
@@ -1943,7 +1949,7 @@ func TestStoreSessionUsageWithSubagentsParity(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, rowSet.Rows, 3)
 	assert.Equal(t, map[string]int{
-		"pg-sub-parent": 505, "agent-pg-a": 1500,
+		"pg-sub-parent": 500, "agent-pg-a": 1500,
 		"agent-pg-b": 100, "agent-pg-dedup-only": 500,
 	}, rowSet.RawOutputTokensBySession)
 	assert.Equal(t, map[string]struct{}{
@@ -1975,9 +1981,9 @@ func TestStoreSessionUsageWithSubagentsParity(t *testing.T) {
 	assert.Equal(t, "message", got.Breakdown[0].Source)
 	assert.Equal(t, 2000, got.Breakdown[0].InputTokens)
 	assert.Equal(t, 1000, got.Breakdown[0].OutputTokens)
-	// The stored aggregates sum to 2805. Removing the incomplete 5-token
-	// streaming snapshot and the two 500-token echoes, while preserving the
-	// parent's output-only 200, yields 1800.
+	// The stored aggregates sum to 2800, each counting the streamed response
+	// once. Removing the two 500-token echoes, while preserving the parent's
+	// output-only 200, yields 1800.
 	assert.Equal(t, 1800, got.TotalOutputTokens,
 		"output tokens are deduplicated without dropping output-only messages")
 	assert.True(t, got.HasTokenData)

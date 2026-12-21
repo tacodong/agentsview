@@ -20,6 +20,8 @@ import (
 //
 //   conversations/<uuid>.db        SQLite, one per session
 //   annotations/<uuid>.pbtxt       title, last_user_view_time, flags
+//                                  (view time is when the chat was last
+//                                  opened, so it never sets EndedAt)
 //   brain/<uuid>/*.md(+.json)      plaintext task/plan artifacts
 //   implicit/<uuid>.pb             encrypted (handled like CLI)
 //
@@ -220,11 +222,6 @@ func (p *antigravityProvider) parseSession(ctx context.Context,
 			}
 		}
 	}
-	if ann := readAntigravityAnnotation(
-		filepath.Join(root, "annotations", id+".pbtxt"),
-	); !ann.IsZero() && ann.After(endedAt) {
-		endedAt = ann
-	}
 	if startedAt.IsZero() {
 		startedAt = info.ModTime()
 	}
@@ -265,6 +262,11 @@ func (p *antigravityProvider) parseSession(ctx context.Context,
 	// gen_metadata rows with zero decoded usage events flag a possible
 	// token-block wire-format change. Derived from the final usageEvents.
 	sess.GenMetadataWithoutUsage = hasGenMetadata && len(usageEvents) == 0
+	if dbOK {
+		// Only the database records step status; a sidecar or brain
+		// transcript stand-in leaves the ending unknown.
+		sess.TerminationStatus = antigravityTermination(dbResult.steps)
+	}
 	for i := range usageEvents {
 		usageEvents[i].SessionID = sess.ID
 	}
@@ -404,17 +406,22 @@ func loadAntigravityStepsWithRawCount(ctx context.Context,
 		var decoded bool
 		var ranCall ParsedToolCall
 		var createdAt time.Time
+		var status uint64
 		kind := antigravityStepKind(stepType)
 		if parsed {
 			kind = parsedStep.kind
 			createdAt = parsedStep.timestamp
+			if f, ok := agProtoFind(parsedStep.fields, agStepStatusField); ok &&
+				f.Wire == pbWireVarint {
+				status = f.Varint
+			}
 			msg, decoded = decodeAntigravityParsedStep(parsedStep)
 			ranCall = antigravityStepRanCall(parsedStep.fields)
 		}
 		stepPositions[idx] = len(steps)
 		steps = append(steps, antigravityLoadedStep{
 			idx: idx, kind: kind, msg: msg, decoded: decoded,
-			ranCall: ranCall, createdAt: createdAt,
+			ranCall: ranCall, createdAt: createdAt, status: status,
 		})
 		result.rawStepCount++
 	}
@@ -461,6 +468,27 @@ func loadAntigravityStepsWithRawCount(ctx context.Context,
 	return result, nil
 }
 
+// antigravityTermination classifies how a decoded database transcript ends.
+// Antigravity's agent loop ends a turn with a planner response that calls no
+// tool; a final such step with status DONE is the producer's record that the
+// turn finished and the conversation waits on its user, as Claude's end_turn
+// is. A final planner call with no step that ran it leaves the call pending.
+// System rows after the last turn do not change the verdict.
+func antigravityTermination(steps []antigravityLoadedStep) TerminationStatus {
+	stopReason := ""
+	for _, step := range slices.Backward(steps) {
+		if !step.decoded || step.msg.IsSystem {
+			continue
+		}
+		if step.kind == antigravityStepKindPlannerResponse &&
+			step.status == agStepStatusDone && len(step.msg.ToolCalls) == 0 {
+			stopReason = "end_turn"
+		}
+		break
+	}
+	return Classify(decodedAntigravityMessages(steps), stopReason, false)
+}
+
 // decodedAntigravityMessages lists the decoded steps' messages in step order.
 func decodedAntigravityMessages(steps []antigravityLoadedStep) []ParsedMessage {
 	messages := make([]ParsedMessage, 0, len(steps))
@@ -480,6 +508,9 @@ type antigravityLoadedStep struct {
 	// ranCall is the call a tool step ran, from its metadata.tool_call.
 	ranCall   ParsedToolCall
 	createdAt time.Time
+	// status is the step's CortexStepStatus, or 0 when the payload does
+	// not parse.
+	status uint64
 }
 
 // restoreAntigravityClearedToolCalls puts back calls that a cleared planner
@@ -1136,6 +1167,11 @@ func resolveAntigravityModel(
 	if respEffort != "" {
 		return respBase, respEffort
 	}
+	if model, ok := antigravityServingAliases[responseModel]; ok {
+		// The executor's suffix for these models is a serving tier, not the
+		// reasoning level the user picked, so no effort is taken from it.
+		return model, ""
+	}
 	if executorModel == "" {
 		return responseModel, ""
 	}
@@ -1147,9 +1183,43 @@ func resolveAntigravityModel(
 	return responseModel, ""
 }
 
+// antigravityServingAliases maps serving aliases Antigravity writes as
+// ChatModelMetadata.response_model, with no display name beside them, to the
+// model the user selected. gemini-3-flash-a is Gemini 3.5 Flash: generations
+// that also carry a display name pair it with "Gemini 3.5 Flash (...)", and
+// conversations without one record "Model Selection ... Gemini 3.5 Flash" in
+// their prompt context.
+var antigravityServingAliases = map[string]string{
+	"gemini-3-flash-a": "gemini-3.5-flash",
+}
+
+// antigravityOrchestratorDisplayModel returns the model an orchestrator-mode
+// display label names. Antigravity labels the orchestrator's own generations
+// "Orchestrator (Argon)", naming the element model in parentheses, and its
+// worker generations "Gemini 4 Hydrogen (Orchestrator)", naming the model
+// before the mode. Element models are labeled "Gemini <Element>" elsewhere, so
+// the orchestrator's model becomes "Gemini Argon". Other labels are returned
+// unchanged.
+func antigravityOrchestratorDisplayModel(displayName string) string {
+	label := strings.TrimSpace(displayName)
+	if model, ok := strings.CutSuffix(label, " (Orchestrator)"); ok &&
+		isPlausibleModelName(model) {
+		return model
+	}
+	if inner, ok := strings.CutPrefix(label, "Orchestrator ("); ok {
+		if element, ok := strings.CutSuffix(inner, ")"); ok &&
+			element != "" && !strings.ContainsAny(element, " ()") &&
+			isPlausibleModelName(element) {
+			return "Gemini " + element
+		}
+	}
+	return displayName
+}
+
 func resolveAntigravityDisplayModel(
 	displayName, responseModel, executorModel string,
 ) (string, string) {
+	displayName = antigravityOrchestratorDisplayModel(displayName)
 	base, effort, stripped := splitAntigravityDisplayEffort(displayName)
 	model := slugifyAntigravityDisplayModel(base, stripped)
 	if effort == "" {
@@ -1285,8 +1355,12 @@ func executorEffortForModel(model, executorModel string) string {
 //     docs/internal/session-format-sources.md, and add regression tests in
 //     internal/parser/antigravity_test.go.
 func stripAntigravityExperimentalVariant(model string) string {
-	if base, ok := strings.CutSuffix(model, "-exp-b"); ok {
-		return base
+	// "-n" is observed on gemini-3.8-flash-n, which generations with a
+	// display name pair with "Gemini 3.8 Flash (...)".
+	for _, suffix := range []string{"-exp-b", "-n"} {
+		if base, ok := strings.CutSuffix(model, suffix); ok {
+			return base
+		}
 	}
 	return model
 }
@@ -1321,6 +1395,7 @@ func isPlausibleModelName(s string) bool {
 // produce no message, rather than text guessed from the payload.
 const (
 	agStepTypeField            = 1
+	agStepStatusField          = 4
 	agStepMetadataField        = 5
 	agStepUserInputField       = 19
 	agStepPlannerResponseField = 20
@@ -1329,6 +1404,30 @@ const (
 	agStepErrorField           = 31
 	agStepSystemMessageField   = 114
 	agStepGenericField         = 140
+
+	// Typed tool bodies older builds write in place of generic (140). The
+	// numbers are from the descriptors in the Antigravity 2.42.0 macOS
+	// language_server; see antigravityTypedToolOutput.
+	agStepGrepSearchField     = 13
+	agStepViewFileField       = 14
+	agStepListDirectoryField  = 15
+	agStepRunCommandField     = 28
+	agStepReadURLContentField = 40
+	agStepSearchWebField      = 42
+
+	agGrepSearchRawOutputField       = 3
+	agViewFileContentField           = 4
+	agListDirectoryResultsField      = 3
+	agListDirectoryResultNameField   = 1
+	agListDirectoryResultIsDirField  = 2
+	agRunCommandCombinedOutputField  = 21
+	agRunCommandOutputFullField      = 1
+	agReadURLContentWebDocumentField = 2
+	agKnowledgeBaseItemTextField     = 2
+	agSearchWebSummaryField          = 5
+
+	// CortexStepStatus value CORTEX_STEP_STATUS_DONE.
+	agStepStatusDone = 3
 
 	agStepMetadataCreatedAtField = 1
 	agStepMetadataToolCallField  = 4
@@ -1523,7 +1622,8 @@ func decodeAntigravityPlannerResponse(
 }
 
 // antigravityStepToolOutput returns what a tool returned: the generic step's
-// result text, or the step's error when it has no result.
+// result text, a typed tool body's output, or the step's error when it has no
+// result.
 func antigravityStepToolOutput(fields []agProtoField) string {
 	if generic, ok := agProtoFind(fields, agStepGenericField); ok {
 		if result, ok := agProtoFind(generic.Nested, agGenericResultField); ok {
@@ -1534,8 +1634,58 @@ func antigravityStepToolOutput(fields []agProtoField) string {
 			}
 		}
 	}
+	if text := antigravityTypedToolOutput(fields); text != "" {
+		return text
+	}
 	if details, ok := agProtoFind(fields, agStepErrorField); ok {
 		return antigravityErrorText(details)
+	}
+	return ""
+}
+
+// antigravityTypedToolOutput returns the output an older build stored in a
+// typed tool body: run_command's combined output, view_file's content,
+// list_directory's entries, grep_search's raw output, search_web's summary, or
+// the text of read_url_content's document. Those builds write no generic body,
+// so without this the call has no result unless a brain transcript keeps one.
+func antigravityTypedToolOutput(fields []agProtoField) string {
+	if body, ok := agProtoFind(fields, agStepRunCommandField); ok {
+		if output, ok := agProtoFind(body.Nested, agRunCommandCombinedOutputField); ok {
+			return agProtoNestedString(output, agRunCommandOutputFullField)
+		}
+		return ""
+	}
+	if body, ok := agProtoFind(fields, agStepViewFileField); ok {
+		return agProtoNestedString(body, agViewFileContentField)
+	}
+	if body, ok := agProtoFind(fields, agStepListDirectoryField); ok {
+		var entries []string
+		for _, result := range body.Nested {
+			if result.Number != agListDirectoryResultsField {
+				continue
+			}
+			name := agProtoNestedString(result, agListDirectoryResultNameField)
+			if name == "" {
+				continue
+			}
+			if isDir, ok := agProtoFind(result.Nested, agListDirectoryResultIsDirField); ok &&
+				isDir.Wire == pbWireVarint && isDir.Varint != 0 {
+				name += "/"
+			}
+			entries = append(entries, name)
+		}
+		return strings.Join(entries, "\n")
+	}
+	if body, ok := agProtoFind(fields, agStepGrepSearchField); ok {
+		return agProtoNestedString(body, agGrepSearchRawOutputField)
+	}
+	if body, ok := agProtoFind(fields, agStepSearchWebField); ok {
+		return agProtoNestedString(body, agSearchWebSummaryField)
+	}
+	if body, ok := agProtoFind(fields, agStepReadURLContentField); ok {
+		if doc, ok := agProtoFind(body.Nested, agReadURLContentWebDocumentField); ok {
+			return agProtoNestedString(doc, agKnowledgeBaseItemTextField)
+		}
 	}
 	return ""
 }
@@ -1661,33 +1811,4 @@ func antigravityStepCreatedAt(fields []agProtoField) time.Time {
 		return time.Time{}
 	}
 	return time.Unix(sec, int64(nanos))
-}
-
-// readAntigravityAnnotation parses last_user_view_time from a
-// pbtxt annotation file. Returns zero time on any failure.
-func readAntigravityAnnotation(path string) time.Time {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return time.Time{}
-	}
-	// last_user_view_time:{seconds:1779326586 nanos:959000000}
-	i := strings.Index(string(data), "last_user_view_time")
-	if i < 0 {
-		return time.Time{}
-	}
-	rest := string(data[i:])
-	j := strings.Index(rest, "seconds:")
-	if j < 0 {
-		return time.Time{}
-	}
-	rest = rest[j+len("seconds:"):]
-	end := strings.IndexAny(rest, " \n\t}")
-	if end < 0 {
-		return time.Time{}
-	}
-	var sec int64
-	if _, err := fmt.Sscanf(rest[:end], "%d", &sec); err != nil {
-		return time.Time{}
-	}
-	return time.Unix(sec, 0)
 }

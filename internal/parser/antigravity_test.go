@@ -1279,9 +1279,10 @@ func TestAntigravityIDEDiscoverAndParse(t *testing.T) {
 	}
 	assert.True(t, sawUser, "missing user role")
 	assert.True(t, sawAssistant, "missing assistant role")
-	// Annotation overrides endedAt to 2026-05-20T... =
-	// 1779326586
-	assert.Equal(t, int64(1779326586), sess.EndedAt.Unix())
+	// The session ends with its newest message, the brain artifact updated
+	// at 2026-05-20T22:47:27Z. The annotation's later last_user_view_time
+	// (1779326586) only records when the chat was opened.
+	assert.Equal(t, int64(1779317247), sess.EndedAt.Unix())
 }
 
 func TestMergeAntigravityDBHistoryMessagesAppendsMissingPrompts(t *testing.T) {
@@ -3173,6 +3174,55 @@ func TestResolveAntigravityModel(t *testing.T) {
 			responseModel: "Gemini 4 Neon (Minimal)",
 			wantModel:     "gemini-4-neon",
 			wantEffort:    "minimal",
+		},
+		{
+			name:          "gemini-3-flash-a alone is Gemini 3.5 Flash with no effort from its serving tier",
+			responseModel: "gemini-3-flash-a",
+			executorModel: "gemini-3.5-flash-low",
+			wantModel:     "gemini-3.5-flash",
+			wantEffort:    "",
+		},
+		{
+			name:          "gemini-3-flash-a alone without an executor",
+			responseModel: "gemini-3-flash-a",
+			wantModel:     "gemini-3.5-flash",
+			wantEffort:    "",
+		},
+		{
+			name:          "gemini-3.8-flash-n alone takes the covering executor model",
+			responseModel: "gemini-3.8-flash-n",
+			executorModel: "gemini-3.8-flash-medium",
+			wantModel:     "gemini-3.8-flash",
+			wantEffort:    "medium",
+		},
+		{
+			name:          "a -n response under another executor model is kept",
+			responseModel: "gemini-3.8-flash-n",
+			executorModel: "gemini-4-neon-medium",
+			wantModel:     "gemini-3.8-flash-n",
+			wantEffort:    "",
+		},
+		{
+			name:          "orchestrator generation names its element model in parentheses",
+			displayName:   "Orchestrator (Argon)",
+			responseModel: "gemini-pro-orchestrator-g1-pro",
+			executorModel: "gemini-pro-orchestrator-g1-pro",
+			wantModel:     "gemini-argon",
+			wantEffort:    "",
+		},
+		{
+			name:          "orchestrator worker generation names its model before the mode",
+			displayName:   "Gemini 4 Hydrogen (Orchestrator)",
+			responseModel: "gemini-flash-worker-agy",
+			executorModel: "gemini-flash-worker-agy",
+			wantModel:     "gemini-4-hydrogen",
+			wantEffort:    "",
+		},
+		{
+			name:        "orchestrator label with more than one word in parentheses is kept",
+			displayName: "Orchestrator (Argon Pro)",
+			wantModel:   "Orchestrator (Argon Pro)",
+			wantEffort:  "",
 		},
 		{
 			name:          "placeholder model preserved verbatim",

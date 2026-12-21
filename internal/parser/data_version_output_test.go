@@ -206,7 +206,67 @@ func TestParsedOutputMatchesDataVersion(t *testing.T) {
 	}
 	records, err := readOutputRecords("testdata/data-version-output-digests")
 	require.NoError(t, err)
+	overrides, err := readForkOutputOverrides("testdata/fork-output-digests.json")
+	require.NoError(t, err)
+	providers = applyForkOutputOverrides(db.CurrentDataVersion(), providers, records, overrides)
 	require.NoError(t, checkDataVersionDigest(db.CurrentDataVersion(), providers, records))
+}
+
+// forkOutputOverride accepts the fork's parsed output for one input while
+// upstream's record for that input still holds the digest it replaced.
+type forkOutputOverride struct {
+	Upstream string `json:"upstream"`
+	Fork     string `json:"fork"`
+}
+
+// readForkOutputOverrides reads the fork's overrides by provider and input.
+// The fork keeps upstream's data version, so a fork parser change that alters
+// a corpus input's output cannot record a new version. Its override names
+// both digests instead: when upstream later changes that input, or the fork's
+// output moves again, the override stops applying and the check fails.
+func readForkOutputOverrides(path string) (map[string]map[string]forkOutputOverride, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var overrides map[string]map[string]forkOutputOverride
+	if err := json.Unmarshal(data, &overrides); err != nil {
+		return nil, err
+	}
+	return overrides, nil
+}
+
+// applyForkOutputOverrides returns providers with each overridden input's fork
+// digest replaced by upstream's recorded digest, when the version's records
+// hold the override's upstream digest and the parse produced its fork digest.
+func applyForkOutputOverrides(
+	version int,
+	providers map[string]map[string]string,
+	records []outputRecord,
+	overrides map[string]map[string]forkOutputOverride,
+) map[string]map[string]string {
+	recorded := make(map[string]map[string]string)
+	for _, record := range records {
+		if record.Version != version {
+			continue
+		}
+		for provider, inputs := range record.Providers {
+			if recorded[provider] == nil {
+				recorded[provider] = make(map[string]string)
+			}
+			maps.Copy(recorded[provider], inputs)
+		}
+	}
+	out := make(map[string]map[string]string, len(providers))
+	for provider, inputs := range providers {
+		out[provider] = maps.Clone(inputs)
+		for input, override := range overrides[provider] {
+			if inputs[input] == override.Fork && recorded[provider][input] == override.Upstream {
+				out[provider][input] = override.Upstream
+			}
+		}
+	}
+	return out
 }
 
 func readOutputRecords(dir string) ([]outputRecord, error) {
@@ -335,6 +395,44 @@ func TestDataVersionDigestGuidance(t *testing.T) {
 	require.ErrorContains(t, err, "take version 178")
 	require.ErrorContains(t, checkDataVersionDigest(177, map[string]map[string]string{}, []outputRecord{old}), "recorded input missing for claude: old.jsonl")
 	require.ErrorContains(t, checkDataVersionDigest(176, both, []outputRecord{old}), "newer record for version 177")
+}
+
+func TestApplyForkOutputOverrides(t *testing.T) {
+	records := []outputRecord{
+		{Version: 177, Providers: map[string]map[string]string{"claude": {"a.jsonl": "up-a"}}},
+		{Version: 176, Providers: map[string]map[string]string{"claude": {"b.jsonl": "old-b"}}},
+	}
+	overrides := map[string]map[string]forkOutputOverride{"claude": {
+		"a.jsonl": {Upstream: "up-a", Fork: "fork-a"},
+		"b.jsonl": {Upstream: "old-b", Fork: "fork-b"},
+	}}
+	tests := []struct {
+		name   string
+		parsed map[string]string
+		want   map[string]string
+	}{
+		{
+			name:   "fork output under the recorded upstream digest is accepted",
+			parsed: map[string]string{"a.jsonl": "fork-a"},
+			want:   map[string]string{"a.jsonl": "up-a"},
+		},
+		{
+			name:   "fork output that moved again is reported",
+			parsed: map[string]string{"a.jsonl": "fork-a2"},
+			want:   map[string]string{"a.jsonl": "fork-a2"},
+		},
+		{
+			name:   "an override for an upstream digest the current version no longer records does not apply",
+			parsed: map[string]string{"b.jsonl": "fork-b"},
+			want:   map[string]string{"b.jsonl": "fork-b"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := applyForkOutputOverrides(177, map[string]map[string]string{"claude": tt.parsed}, records, overrides)
+			require.Equal(t, map[string]map[string]string{"claude": tt.want}, got)
+		})
+	}
 }
 
 func TestStoredFieldsNormalizesPaths(t *testing.T) {

@@ -1292,6 +1292,7 @@ type Config struct {
 	ImageText            ImageTextConfig             `json:"image_text,omitempty" toml:"image_text"`
 	Integrations         IntegrationsConfig          `json:"integrations,omitempty" toml:"integrations"`
 	Insights             InsightsConfig              `json:"insights,omitempty" toml:"insights"`
+	Vikunja              VikunjaConfig               `json:"vikunja,omitempty" toml:"vikunja"`
 	Kata                 KataConfig                  `json:"-" toml:"kata"`
 	Friction             FrictionConfig              `json:"friction,omitempty" toml:"friction"`
 	Automated            AutomatedConfig             `json:"automated,omitempty" toml:"automated"`
@@ -1397,6 +1398,9 @@ type Config struct {
 	// pass. CLI/config-file only; never serialized to the
 	// settings API, so there is no web-UI editing of this list.
 	RemoteHosts []RemoteHost `json:"-" toml:"-"`
+	// FleetHosts are the machines whose session metadata the fleet view
+	// fetches over SSH. Config-file only, like RemoteHosts.
+	FleetHosts []FleetHost `json:"-" toml:"-"`
 	// ArchiveSources is file-only configuration, never exposed by settings APIs.
 	ArchiveSources []ArchiveSource `json:"-" toml:"-"`
 
@@ -2232,6 +2236,7 @@ func (c *Config) applyConfigTOML(data string) error {
 		ImageText                      ImageTextConfig        `toml:"image_text"`
 		Integrations                   IntegrationsConfig     `toml:"integrations"`
 		Insights                       InsightsConfig         `toml:"insights"`
+		Vikunja                        VikunjaConfig          `toml:"vikunja"`
 		Kata                           KataConfig             `toml:"kata"`
 		Friction                       FrictionConfig         `toml:"friction"`
 		Automated                      AutomatedConfig        `toml:"automated"`
@@ -2242,6 +2247,7 @@ func (c *Config) applyConfigTOML(data string) error {
 		SyncInterval                   time.Duration          `toml:"sync_interval"`
 		BackgroundSyncInterval         time.Duration          `toml:"background_sync_interval"`
 		RemoteHosts                    []RemoteHost           `toml:"remote_hosts"`
+		FleetHosts                     []FleetHost            `toml:"fleet_hosts"`
 		ArchiveSources                 []ArchiveSource        `toml:"archive_sources"`
 		SessionSources                 []sessionSourceConfig  `toml:"session_sources"`
 		WorktreeMappings               []worktree.Rule        `toml:"worktree_mappings"`
@@ -2596,6 +2602,11 @@ func (c *Config) applyConfigTOML(data string) error {
 			strings.TrimSpace(c.Insights.DefaultAgent),
 		)
 	}
+	if meta.IsDefined("vikunja") {
+		c.Vikunja = file.Vikunja
+		c.Vikunja.URL = strings.TrimSpace(c.Vikunja.URL)
+		c.Vikunja.Token = strings.TrimSpace(c.Vikunja.Token)
+	}
 	if meta.IsDefined("kata") {
 		mergeKataTOML(&c.Kata, file.Kata, meta)
 	}
@@ -2687,6 +2698,15 @@ func (c *Config) applyConfigTOML(data string) error {
 			}
 		}
 		c.RemoteHosts = hosts
+	}
+	if len(file.FleetHosts) > 0 {
+		c.FleetHosts = make([]FleetHost, len(file.FleetHosts))
+		for i, h := range file.FleetHosts {
+			c.FleetHosts[i] = FleetHost{
+				Host:        strings.TrimSpace(h.Host),
+				Destination: strings.TrimSpace(h.Destination),
+			}
+		}
 	}
 	if meta.IsDefined("session_sources") {
 		c.sessionSourceConfigs = append([]sessionSourceConfig(nil), file.SessionSources...)

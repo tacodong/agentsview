@@ -30,6 +30,8 @@
   import PinnedPage from "./lib/components/pinned/PinnedPage.svelte";
   import TrashPage from "./lib/components/trash/TrashPage.svelte";
   import RecentEditsPage from "./lib/components/recentedits/RecentEditsPage.svelte";
+  import AttentionPage from "./lib/components/attention/AttentionPage.svelte";
+  import FleetPage from "./lib/components/fleet/FleetPage.svelte";
   import DataPage from "./lib/components/data/DataPage.svelte";
   import SettingsPage from "./lib/components/settings/SettingsPage.svelte";
   import { sessions } from "./lib/stores/sessions.svelte.js";
@@ -863,7 +865,7 @@
 
 <FlashBanner toneLabels={{ danger: m.settings_save_error_label() }} />
 
-{#if router.route === "usage" || router.route === "token-usage" || router.route === "activity" || router.route === "recall" || router.route === "quality" || router.route === "friction" || router.route === "pinned" || router.route === "trash" || router.route === "recent-edits"}
+{#if router.route === "usage" || router.route === "token-usage" || router.route === "activity" || router.route === "recall" || router.route === "quality" || router.route === "friction" || router.route === "pinned" || router.route === "trash" || router.route === "recent-edits" || router.route === "attention" || router.route === "fleet"}
   <div class="page-scroll-host" bind:this={pageScrollHost}>
     {#if router.route === "usage" || router.route === "token-usage"}
       <div class="page-scroll" {@attach overlayScrollbars({ axis: "y", host: pageScrollHost })}>
@@ -896,6 +898,14 @@
     {:else if router.route === "recent-edits"}
       <div class="page-scroll" {@attach overlayScrollbars({ axis: "y", host: pageScrollHost })}>
         <RecentEditsPage />
+      </div>
+    {:else if router.route === "attention"}
+      <div class="page-scroll" {@attach overlayScrollbars({ axis: "y", host: pageScrollHost })}>
+        <AttentionPage />
+      </div>
+    {:else if router.route === "fleet"}
+      <div class="page-scroll" {@attach overlayScrollbars({ axis: "y", host: pageScrollHost })}>
+        <FleetPage />
       </div>
     {/if}
   </div>
