@@ -22,6 +22,7 @@ const (
 	// codexCursorCheckpointVersion is the wire version for the persisted
 	// cursor encoding. Bump when the encoding changes; decode failures fall
 	// back to a full parse.
+	// Version 12 persists numeric context evidence.
 	// Version 11 persists whether the active turn was imported.
 	// Version 10 persists pendingUsageRecordTotal so an incremental resume
 	// split between a compaction token_usage_record and its compacted line can
@@ -39,7 +40,7 @@ const (
 	// full parsing; version 2 retained the oldest unresolved occurrence.
 	// The fork replay gate is process-only state: it is re-armed from the
 	// transcript on every parse and is not part of the persisted cursor.
-	codexCursorCheckpointVersion   = 11
+	codexCursorCheckpointVersion   = 12
 	codexCursorCheckpointMaxString = 1 << 20
 
 	// Account for the map bucket, list element, pointers, string headers, and
@@ -49,7 +50,7 @@ const (
 	// intentionally an estimate rather
 	// than a heap profiler, but this conservative allowance keeps its retained
 	// memory bounded near the configured byte limit.
-	codexCursorEntryOverheadBytes = 256 + codexCursorMaxPendingCalls*64
+	codexCursorEntryOverheadBytes = 512 + codexCursorMaxPendingCalls*64
 )
 
 type codexPendingToolCall struct {
@@ -64,6 +65,7 @@ type codexPendingToolCall struct {
 // though the already-persisted prefix had just been scanned. It deliberately
 // excludes parsed messages, raw transcript data, tool maps, and open files.
 type codexCursorState struct {
+	contextEvidence            codexContextState
 	model                      string
 	reasoningEffort            string
 	serviceTierProviderID      string
@@ -126,6 +128,9 @@ func (s *codexCursorState) MarshalBinary() ([]byte, error) {
 		if err := writeStr(str); err != nil {
 			return nil, err
 		}
+	}
+	if err := write(s.contextEvidence); err != nil {
+		return nil, err
 	}
 	if err := write(s.firstUserDigest); err != nil {
 		return nil, err
@@ -274,6 +279,9 @@ func (s *codexCursorState) UnmarshalBinary(data []byte) error {
 		return err
 	}
 	if s.agentPath, err = readStr(); err != nil {
+		return err
+	}
+	if err := read(&s.contextEvidence); err != nil {
 		return err
 	}
 	if err := read(&s.firstUserDigest); err != nil {

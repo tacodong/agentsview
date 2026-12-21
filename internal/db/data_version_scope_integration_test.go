@@ -909,8 +909,19 @@ func TestCodexTranscriptFidelityUpgradeReparsesInPlace(t *testing.T) {
 	assert.ElementsMatch(t,
 		[]parser.AgentType{parser.AgentCodex, parser.AgentTraeX, parser.AgentAugureCode, parser.AgentInterpreter, parser.AgentCodexCloud},
 		scope)
+	checkCodexTranscriptUpgrade(t, scope)
+}
+
+func TestCodexContextUpgradeReparsesInPlace(t *testing.T) {
+	checkCodexTranscriptUpgrade(t, nil)
+}
+
+func checkCodexTranscriptUpgrade(t *testing.T, scope []parser.AgentType) {
+	t.Helper()
 	version := db.CurrentDataVersion()
-	t.Cleanup(db.InstallDataVersionScopesForTest(map[int][]parser.AgentType{version: scope}))
+	if scope != nil {
+		t.Cleanup(db.InstallDataVersionScopesForTest(map[int][]parser.AgentType{version: scope}))
+	}
 	ctx := t.Context()
 	database := dbtest.OpenTestDB(t)
 	root := t.TempDir()
@@ -940,6 +951,11 @@ func TestCodexTranscriptFidelityUpgradeReparsesInPlace(t *testing.T) {
 	// Simulate the previous parser: no reasoning or compaction rows, and the
 	// second call's equal per-call counts collapsed into the first.
 	require.NoError(t, database.Update(ctx, func(tx *sql.Tx) error {
+		if scope == nil {
+			_, err := tx.ExecContext(ctx, `DELETE FROM archive_metadata WHERE key='fork.codex_context.v1';
+ UPDATE messages SET token_usage=json_remove(token_usage,'$.codex_context') WHERE token_usage<>''`)
+			return err
+		}
 		_, err := tx.ExecContext(ctx, fmt.Sprintf(
 			"DELETE FROM messages WHERE has_thinking = 1 OR is_compact_boundary = 1; UPDATE messages SET token_usage = '', output_tokens = 0, has_output_tokens = 0 WHERE content = 'listed'; UPDATE sessions SET data_version=%d; PRAGMA user_version=%d",
 			version-1, version-1,
@@ -951,6 +967,12 @@ func TestCodexTranscriptFidelityUpgradeReparsesInPlace(t *testing.T) {
 	database, err := db.OpenIsolated(ctx, path)
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, database.Close()) })
+	if scope == nil {
+		require.Equal(t, version-1, database.GetSessionDataVersion(ctx, sessionID))
+		pending, err := database.ScopedUpgradePending(ctx)
+		require.NoError(t, err)
+		require.True(t, pending)
+	}
 	engine = sync.NewEngine(ctx, database, cfg)
 	t.Cleanup(engine.Close)
 	require.Equal(t, 1, engine.SyncAll(ctx, nil).Synced)
@@ -974,8 +996,21 @@ func TestCodexTranscriptFidelityUpgradeReparsesInPlace(t *testing.T) {
 	}
 	assert.Equal(t, "Reading the parser.", thinking)
 	assert.Equal(t, "Summary of earlier work.", boundary)
+	usage, err := database.GetSessionUsage(ctx, sessionID, true)
+	require.NoError(t, err)
+	require.Len(t, usage.Breakdown, 2)
+	require.NotNil(t, usage.Breakdown[1].CodexContext)
+	assert.Positive(t, usage.Breakdown[1].CodexContext.Calls)
 	assert.Equal(t, 100, outputs)
 	assert.Equal(t, version, database.GetSessionDataVersion(ctx, sessionID))
+	if scope == nil {
+		require.NoError(t, database.Update(ctx, func(tx *sql.Tx) error {
+			var userVersion int
+			require.NoError(t, tx.QueryRowContext(ctx, "PRAGMA user_version").Scan(&userVersion))
+			assert.Equal(t, version, userVersion)
+			return nil
+		}))
+	}
 }
 
 func TestCodexRepositoryUpgradeRepairsExistingIdentity(t *testing.T) {

@@ -87,9 +87,10 @@ func codexUsageFixture(t *testing.T, rows ...string) string {
 func TestCodexTokenUsageRecordAndMirror(t *testing.T) {
 	const usage = `{"input_tokens":60,"output_tokens":12,"cache_read_input_tokens":40,"reasoning_tokens":5}`
 	for _, tc := range []struct {
-		name string
-		rows string
-		want int
+		name            string
+		rows            string
+		want            int
+		secondHasWindow bool
 	}{
 		{
 			name: "record mirror counts once",
@@ -107,7 +108,7 @@ func TestCodexTokenUsageRecordAndMirror(t *testing.T) {
 			testjsonl.CodexTurnContextJSON("gpt-5.4", tsLateS5),
 			testjsonl.CodexMsgJSON("assistant", "second", tsLateS5),
 			codexUsageCountLineWithCumulative(t, tsLateS5, 2, 100, 40, 12, 5, 112),
-		), want: 2},
+		), want: 2, secondHasWindow: true},
 		{name: "record mirror after intervening transcript lines counts once", rows: testjsonl.JoinJSONL(
 			testjsonl.CodexMsgJSON("assistant", "reply", tsEarlyS5),
 			codexUsageRecordLine(t, tsLate, "response-1", 100, 40, 12, 5, 112),
@@ -171,7 +172,7 @@ func TestCodexTokenUsageRecordAndMirror(t *testing.T) {
 				testjsonl.CodexMsgJSON("assistant", "second", tsLate),
 				codexUsageCountLineWithCumulative(t, tsLate, 2, 100, 40, 12, 5, 112),
 			),
-			want: 2,
+			want: 2, secondHasWindow: true,
 		},
 		{
 			name: "equal counters from distinct responses count twice",
@@ -190,7 +191,11 @@ func TestCodexTokenUsageRecordAndMirror(t *testing.T) {
 			for _, message := range messages {
 				if len(message.TokenUsage) > 0 {
 					got++
-					assert.JSONEq(t, usage, string(message.TokenUsage))
+					wantUsage := usage
+					if got == 2 && tc.secondHasWindow {
+						wantUsage = `{"codex_context":{"window":272000},` + usage[1:]
+					}
+					assert.JSONEq(t, wantUsage, string(message.TokenUsage))
 				}
 			}
 			assert.Equal(t, tc.want, got)
@@ -215,8 +220,8 @@ func TestCodexTokenCountRepeatAfterDistinctRecordKeepsRecordMirror(t *testing.T)
 		}
 	}
 	require.Len(t, usages, 2)
-	assert.JSONEq(t, `{"input_tokens":50,"output_tokens":10,"cache_read_input_tokens":30,"reasoning_tokens":4}`, usages[0])
-	assert.JSONEq(t, `{"input_tokens":60,"output_tokens":12,"cache_read_input_tokens":40,"reasoning_tokens":5}`, usages[1])
+	assert.JSONEq(t, `{"codex_context":{"window":272000},"input_tokens":50,"output_tokens":10,"cache_read_input_tokens":30,"reasoning_tokens":4}`, usages[0])
+	assert.JSONEq(t, `{"codex_context":{"window":272000},"input_tokens":60,"output_tokens":12,"cache_read_input_tokens":40,"reasoning_tokens":5}`, usages[1])
 }
 
 func TestCodexPendingMirrorExpiresAtTurnAcrossCheckpoint(t *testing.T) {
@@ -417,7 +422,7 @@ func TestCodexTokenCountDifferentFromRecordStillApplies(t *testing.T) {
 	require.Len(t, messages, 3)
 	assert.JSONEq(t, `{"input_tokens":60,"output_tokens":12,"cache_read_input_tokens":40,"reasoning_tokens":5}`,
 		string(messages[1].TokenUsage))
-	assert.JSONEq(t, `{"input_tokens":70,"output_tokens":14,"cache_read_input_tokens":40,"reasoning_tokens":6}`,
+	assert.JSONEq(t, `{"codex_context":{"window":272000},"input_tokens":70,"output_tokens":14,"cache_read_input_tokens":40,"reasoning_tokens":6}`,
 		string(messages[2].TokenUsage))
 }
 

@@ -6500,7 +6500,10 @@ func (db *DB) setDataVersionWithOptions(ctx context.Context, deferPRLinksBackfil
 		if err := backfillSessionPRLinksTx(ctx, tx); err != nil {
 			return err
 		}
-		return advanceDataVersionForArchive(ctx, tx, dataVersion, db.usageOnlyStorage())
+		if err := advanceDataVersionForArchive(ctx, tx, dataVersion, db.usageOnlyStorage()); err != nil {
+			return err
+		}
+		return queueCodexContextUpgrade(ctx, tx)
 	})
 }
 

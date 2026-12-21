@@ -36,6 +36,7 @@
   import SessionOpenMenu from "./SessionOpenMenu.svelte";
   import SessionSignalPanels from "./SessionSignalPanels.svelte";
   import SessionUsageStats from "./SessionUsageStats.svelte";
+  import ContextInspector from "./ContextInspector.svelte";
 
   import { inSessionSearch } from "../../stores/inSessionSearch.svelte.js";
   import { messages as messagesStore } from "../../stores/messages.svelte.js";
@@ -482,6 +483,9 @@
               )}
             </span>
           </span>
+        {/if}
+        {#if session.agent === "codex"}
+          {#key session.id}<ContextInspector {session} />{/key}
         {/if}
         {#if usageStats.hasStats}
           <span class="meta-group meta-stats">

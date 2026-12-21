@@ -433,6 +433,10 @@ func (b *codexSessionBuilder) processLine(ctx context.Context,
 			// too — the fork's own meta came first and wins.
 			return false, nil
 		}
+		if b.agent == AgentCodex {
+			b.contextEvidence.Base = int64(len(payload.Get("base_instructions.text").Str))
+			b.contextEvidence.Current.Instructions = b.contextEvidence.Base
+		}
 		return b.handleSessionMeta(ctx, payload, ts), nil
 	case codexTypeTurnContext:
 		if b.suppresses(codexTypeTurnContext, payload) {
@@ -445,6 +449,9 @@ func (b *codexSessionBuilder) processLine(ctx context.Context,
 		if b.suppresses(codexTypeResponseItem, payload) {
 			return false, nil
 		}
+		if b.agent == AgentCodex {
+			b.contextEvidence.item(payload)
+		}
 		b.handleResponseItem(ctx, payload, ts)
 	case codexTypeEventMsg:
 		if payload.Get("type").Str == "thread_settings_applied" {
@@ -456,6 +463,16 @@ func (b *codexSessionBuilder) processLine(ctx context.Context,
 				b.observeTokenCountPayload(payload)
 			}
 			return false, nil
+		}
+		if b.agent == AgentCodex {
+			switch payload.Get("type").Str {
+			case "task_started":
+				b.contextEvidence.Current.Window = payload.Get("model_context_window").Int()
+			case "token_count":
+				if w := payload.Get("info.model_context_window"); w.Exists() {
+					b.contextEvidence.Current.Window = w.Int()
+				}
+			}
 		}
 		b.handleEventMsg(ctx, payload)
 	case codexTypeHistoryMutation:
@@ -470,6 +487,9 @@ func (b *codexSessionBuilder) processLine(ctx context.Context,
 		if b.suppresses(codexTypeCompacted, payload) {
 			b.observeCompacted(payload.Get("compaction_response_id").Str)
 			return false, nil
+		}
+		if b.agent == AgentCodex {
+			b.contextEvidence.compact(payload)
 		}
 		b.handleCompacted(payload, ts)
 	}
@@ -1003,7 +1023,11 @@ func (b *codexSessionBuilder) attachTokenUsage(raw string) {
 	// Attach usage to the last assistant message without usage in the
 	// current turn; the sink stops at the user boundary so turns are
 	// never crossed.
-	applied, sawResponse := b.sink.ApplyTokenUsageToLastAssistant(raw)
+	var evidence CodexContext
+	if b.agent == AgentCodex {
+		evidence = b.contextEvidence.snapshot(raw)
+	}
+	applied, sawResponse := b.sink.ApplyTokenUsageToLastAssistant(raw, evidence)
 	if applied {
 		return
 	}
@@ -1021,11 +1045,11 @@ func (b *codexSessionBuilder) attachTokenUsage(raw string) {
 		// No row in this turn can take the usage, for example after
 		// encrypted-only reasoning or a compaction request. Keep it as a
 		// hidden usage-only row instead of dropping it.
-		b.appendUsageOnlyMessage(raw)
+		b.appendUsageOnlyMessage(raw, evidence)
 		return
 	}
 	msg := ParsedMessage{}
-	applyCodexTokenUsage(&msg, raw)
+	applyCodexTokenUsage(&msg, raw, evidence)
 	b.messageUsageUpdates = append(
 		b.messageUsageUpdates,
 		ParsedMessageTokenUsageUpdate{
@@ -1046,7 +1070,7 @@ func (b *codexSessionBuilder) attachTokenUsage(raw string) {
 
 // appendUsageOnlyMessage appends the hidden row that carries token usage no
 // assistant message in the current turn can take.
-func (b *codexSessionBuilder) appendUsageOnlyMessage(raw string) {
+func (b *codexSessionBuilder) appendUsageOnlyMessage(raw string, evidence CodexContext) {
 	msg := ParsedMessage{
 		CodexOrigin:     CodexMessageOrigin{Line: b.sourceLine, TurnID: b.sourceTurnID, InTurn: b.sourceInTurn, TurnContext: len(b.sourceTurnContexts)},
 		Timestamp:       b.sourceTimestamp,
@@ -1054,7 +1078,7 @@ func (b *codexSessionBuilder) appendUsageOnlyMessage(raw string) {
 		ReasoningEffort: b.reasoningEffort,
 		ProviderID:      b.serviceTierProviderID,
 	}
-	applyCodexTokenUsage(&msg, raw)
+	applyCodexTokenUsage(&msg, raw, evidence)
 	if msg, ok := usageOnlyMessage(msg); ok {
 		b.sink.AppendMessage(msg)
 	}

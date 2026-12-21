@@ -23,6 +23,7 @@ import (
 	"go.kenn.io/agentsview/internal/parser"
 	"go.kenn.io/agentsview/internal/secrets"
 	"go.kenn.io/agentsview/internal/service"
+	"go.kenn.io/agentsview/internal/sessionmaterialize"
 	"go.kenn.io/agentsview/internal/sessionwatch"
 	"go.kenn.io/agentsview/internal/shellquote"
 	"go.kenn.io/agentsview/internal/signals"
@@ -681,6 +682,9 @@ func (s *Server) humaSessionTiming(
 }
 
 type sessionUsageResponse struct {
+	// This is a present-day preview only. Never persist it with request usage.
+	CodexConfiguredLimit int64 `json:"codex_configured_limit,omitempty,omitzero" doc:"Current local Codex home auto-compaction setting. Not historical request telemetry."`
+
 	SessionID         string      `json:"session_id"`
 	Agent             string      `json:"agent"`
 	Project           string      `json:"project"`
@@ -729,20 +733,21 @@ type sessionUsageInput struct {
 }
 
 type sessionUsageBreakdownResponse struct {
-	Ordinal                  int         `json:"ordinal"`
-	MessageOrdinal           *int        `json:"message_ordinal,omitempty"`
-	Source                   string      `json:"source"`
-	Label                    string      `json:"label"`
-	Timestamp                string      `json:"timestamp"`
-	Model                    string      `json:"model"`
-	SubagentSessionID        string      `json:"subagent_session_id,omitempty"`
-	InputTokens              int         `json:"input_tokens"`
-	OutputTokens             int         `json:"output_tokens"`
-	CacheCreationInputTokens int         `json:"cache_creation_input_tokens"`
-	CacheReadInputTokens     int         `json:"cache_read_input_tokens"`
-	WebSearchRequests        int         `json:"web_search_requests,omitzero"`
-	Cost                     money.Money `json:"cost"`
-	HasCost                  bool        `json:"has_cost"`
+	CodexContext             *parser.CodexContext `json:"codex_context,omitempty"`
+	Ordinal                  int                  `json:"ordinal"`
+	MessageOrdinal           *int                 `json:"message_ordinal,omitempty"`
+	Source                   string               `json:"source"`
+	Label                    string               `json:"label"`
+	Timestamp                string               `json:"timestamp"`
+	Model                    string               `json:"model"`
+	SubagentSessionID        string               `json:"subagent_session_id,omitempty"`
+	InputTokens              int                  `json:"input_tokens"`
+	OutputTokens             int                  `json:"output_tokens"`
+	CacheCreationInputTokens int                  `json:"cache_creation_input_tokens"`
+	CacheReadInputTokens     int                  `json:"cache_read_input_tokens"`
+	WebSearchRequests        int                  `json:"web_search_requests,omitzero"`
+	Cost                     money.Money          `json:"cost"`
+	HasCost                  bool                 `json:"has_cost"`
 	// RecordedCost is the cost the agent recorded for this row, when it
 	// recorded one; RecordedCostPriced reports that it priced the row
 	// because the catalog has no rate for the model.
@@ -777,6 +782,7 @@ func newSessionUsageHumaResponse(usage *db.SessionUsage) sessionUsageResponse {
 	breakdown := make([]sessionUsageBreakdownResponse, 0, len(usage.Breakdown))
 	for _, entry := range usage.Breakdown {
 		breakdown = append(breakdown, sessionUsageBreakdownResponse{
+			CodexContext:             entry.CodexContext,
 			Ordinal:                  entry.Ordinal,
 			MessageOrdinal:           entry.MessageOrdinal,
 			Source:                   entry.Source,
@@ -938,6 +944,11 @@ func (s *Server) exactSessionUsage(
 		}
 	}
 	body := newSessionUsageHumaResponse(usage)
+	if in.Breakdown && !in.Subagents && usage.Agent == string(parser.AgentCodex) && s.requireLocalHostActions(ctx) == nil {
+		if session, err := s.db.GetSessionFull(ctx, in.ID); err == nil {
+			body.CodexConfiguredLimit = sessionmaterialize.CodexCompactionLimit(ctx, s.ingestionConfig(), session)
+		}
+	}
 	body.ModelAliases = s.modelGroups.Aliases()
 	return &jsonOutput[sessionUsageResponse]{Body: body}, nil
 }

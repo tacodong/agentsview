@@ -911,6 +911,27 @@ fixtures retain this field; missing identities remain source-local.
 
 ## Codex (`codex`)
 
+- **Request context (checked 2026-12-21):** A local Codex Desktop rollout
+  recorded `task_started.model_context_window`, `token_usage_record.usage`
+  and mirrored `token_count.info.model_context_window`. The rollout held
+  `session_meta.base_instructions.text`, typed message content, function and
+  custom calls, string and text-array outputs and `additional_tools.tools`
+  namespace definitions. Names starting with `mcp__` identify MCP namespaces.
+  Developer blocks included `## Memory`, `<skills_instructions>`,
+  `<multi_agent_role>` and `<tools>` with a deferred namespace list. User
+  blocks included the AGENTS.md heading. Block prefixes are heuristics.
+  The rollout supplied no compaction threshold. The local Codex home had an
+  explicit `model_auto_compact_token_limit` in `config.toml`. The inspector
+  labels this setting as current and keeps it out of stored usage. The fork
+  marker `fork.codex_context.v1` queues an in-place refresh of available
+  Codex sources without advancing the upstream data version. The parser
+  checks the new field against `codex-context-v1.golden` and the remaining
+  stored fields against the unchanged upstream digests. Cursor version
+  12 carries cumulative and pending byte counts. Replacement history replaces
+  earlier estimates at compaction. Without it, only the base and recorded
+  summary remain. See `TestCodexContextEvidence`, `TestCodexContextCursor`
+  and `TestCodexContextUpgradeReparsesInPlace`.
+
 - **Completed patch events (checked 2026-12-13):** Codex records completed
   `FileChange` items with an ID, status, and a path-keyed change map; legacy
   `patch_apply_end` events carry the call ID, success, and the same map.

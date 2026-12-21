@@ -554,3 +554,35 @@ func promoteUnaffectedSessions(ctx context.Context, tx *sql.Tx, current, target 
 	}
 	return nil
 }
+
+// queueCodexContextUpgrade gives the fork its own migration namespace. Keep
+// upstream user_version untouched, including the archive-only encoding. The
+// marker and retry flags commit together. Ordinary sync owns the actual writes.
+func queueCodexContextUpgrade(ctx context.Context, tx *sql.Tx) error {
+	result, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO archive_metadata(key,value)
+ SELECT 'fork.codex_context.v1','1' WHERE NOT EXISTS
+ (SELECT 1 FROM archive_metadata WHERE key='archive_only' AND value='1')`)
+	if err != nil {
+		return fmt.Errorf("marking Codex context upgrade: %w", err)
+	}
+	if n, err := result.RowsAffected(); err != nil || n == 0 {
+		return err
+	}
+	// Leave older retry markers alone. Keep the transcript and every source
+	// identity intact, even if a once-available file has since disappeared.
+	result, err = tx.ExecContext(ctx, `UPDATE sessions SET data_version=?
+ WHERE agent='codex' AND data_version=? AND file_path IS NOT NULL
+ AND file_path<>'' AND deleted_at IS NULL AND source_missing_at IS NULL`, dataVersion-1, dataVersion)
+	if err != nil {
+		return fmt.Errorf("queueing Codex context evidence: %w", err)
+	}
+	if n, err := result.RowsAffected(); err != nil || n == 0 {
+		return err
+	}
+	if err := invalidateStaleSkippedFiles(ctx, tx, dataVersion); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO stats(key,value) VALUES (?,?)
+ ON CONFLICT(key) DO UPDATE SET value=max(value,excluded.value)`, scopedUpgradePendingKey, dataVersion)
+	return err
+}

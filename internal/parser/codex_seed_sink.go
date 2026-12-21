@@ -74,7 +74,7 @@ func (*codexSeedSink) SetCallSubagentSessionID(string, *ParsedToolCallPosition, 
 // ApplyTokenUsageToLastAssistant applies CodexCollectingSink's attach rule
 // to the recorded messages: the newest message without usage takes it, but a
 // reasoning row only while no newer response has passed it.
-func (s *codexSeedSink) ApplyTokenUsageToLastAssistant(string) (bool, bool) {
+func (s *codexSeedSink) ApplyTokenUsageToLastAssistant(string, CodexContext) (bool, bool) {
 	newerResponse := false
 	for i := len(s.turnAssistants) - 1; i >= 0; i-- {
 		a := &s.turnAssistants[i]

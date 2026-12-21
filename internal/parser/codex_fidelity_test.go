@@ -146,7 +146,7 @@ func TestCodexReasoningUsageAttachment(t *testing.T) {
 		require.Len(t, msgs, 3)
 		assert.Equal(t, 50, msgs[1].OutputTokens)
 		assert.True(t, msgs[2].HasThinking)
-		assert.Equal(t, `{"cache_read_input_tokens":1000,"input_tokens":200,"output_tokens":30}`, string(msgs[2].TokenUsage))
+		assert.Equal(t, `{"cache_read_input_tokens":1000,"codex_context":{"window":272000},"input_tokens":200,"output_tokens":30}`, string(msgs[2].TokenUsage))
 		assert.Equal(t, 80, sess.TotalOutputTokens)
 	})
 
