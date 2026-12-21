@@ -1,0 +1,40 @@
+{
+  "nav_fleet": "機群",
+  "fleet_title": "機群",
+  "fleet_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "你每台機器上過去 {countLabel} 小時內活躍的工作階段。機器之間只傳送中繼資料，對話記錄保留在記錄它的機器上。",
+        "countPlural=other": "你每台機器上過去 {countLabel} 小時內活躍的工作階段。機器之間只傳送中繼資料，對話記錄保留在記錄它的機器上。"
+      }
+    }
+  ],
+  "fleet_loading": "正在載入機群...",
+  "fleet_refresh": "重新整理",
+  "fleet_this_machine": "本機",
+  "fleet_state_pending": "正在擷取",
+  "fleet_state_error": "擷取失敗",
+  "fleet_fetched": "{time}更新",
+  "fleet_last_good": "顯示的是上次成功擷取的工作階段。",
+  "fleet_truncated": "活躍的工作階段多於一次擷取的上限，最早的未包含在內。",
+  "fleet_pending_desc": "正在透過 SSH 擷取這台機器的工作階段。首次擷取需要在那裡安裝 agentsview，可能要一分鐘。",
+  "fleet_no_sessions": "此時段內沒有工作階段",
+  "fleet_no_hosts": "這裡只列出本機。在 config.toml 中加入 [[fleet_hosts]] 項目即可查看你的其他機器。",
+  "fleet_group_needs": "需要你處理",
+  "fleet_group_active": "進行中",
+  "fleet_group_finished": "已結束或靜默",
+  "fleet_messages": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countLabel} 則訊息",
+        "countPlural=other": "{countLabel} 則訊息"
+      }
+    }
+  ],
+  "fleet_open_session": "開啟工作階段",
+  "fleet_remote_session": "{machine} 上的工作階段；對話記錄保留在那台機器上"
+}

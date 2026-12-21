@@ -29,19 +29,30 @@ func For(rh config.RemoteHost, opts Options) (remotesync.Source, error) {
 		}
 		return remotesync.HTTPSource{URL: rh.URL, Token: rh.Token}, nil
 	case config.RemoteTransportSSH:
-		exe, err := os.Executable()
-		if err != nil {
-			return nil, fmt.Errorf("locate agentsview executable: %w", err)
-		}
 		// The source reports its upload through RemoteSync's progress
 		// callback, which RemoteSync hands it (remotesync.ProgressReporter).
-		return sshremote.NewSource(sshremote.Provisioner{
-			Runner:  sshremote.Runner{Destination: rh.SSHDestination()},
-			Build:   sshremote.LocalBuild{Version: opts.Version, Executable: exe},
-			DataDir: opts.DataDir,
-			Host:    rh.Host,
-		}), nil
+		src, err := SSH(rh.Host, rh.SSHDestination(), opts)
+		if err != nil {
+			return nil, err
+		}
+		return src, nil
 	default:
 		return nil, fmt.Errorf("invalid remote transport %q; use http or ssh", rh.Transport)
 	}
+}
+
+// SSH returns a new SSH source for host, reached as destination. Remote
+// sync and the fleet view share it, so both provision the remote binary the
+// same way.
+func SSH(host, destination string, opts Options) (*sshremote.Source, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, fmt.Errorf("locate agentsview executable: %w", err)
+	}
+	return sshremote.NewSource(sshremote.Provisioner{
+		Runner:  sshremote.Runner{Destination: destination},
+		Build:   sshremote.LocalBuild{Version: opts.Version, Executable: exe},
+		DataDir: opts.DataDir,
+		Host:    host,
+	}), nil
 }

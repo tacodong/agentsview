@@ -162,7 +162,7 @@ func Collect(ctx context.Context, store Store, now time.Time) (Report, error) {
 			return Report{}, fmt.Errorf("reading the end of session %s: %w", s.ID, err)
 		}
 		slices.Reverse(tail)
-		activity := lastActivity(s)
+		activity := LastActivity(s)
 		if midTurn(s, tail) && now.Sub(activity) >= PendingAfter {
 			// A parent blocked on a subagent writes nothing while the
 			// subagent works, so the freshest child counts as its activity.
@@ -171,7 +171,7 @@ func Collect(ctx context.Context, store Store, now time.Time) (Report, error) {
 				return Report{}, fmt.Errorf("reading subagents of session %s: %w", s.ID, err)
 			}
 			for _, c := range children {
-				if t := lastActivity(c); t.After(activity) {
+				if t := LastActivity(c); t.After(activity) {
 					activity = t
 				}
 			}
@@ -394,7 +394,9 @@ func replyable(s db.Session) bool {
 		s.SessionKind != parser.SessionKindNonInteractive
 }
 
-func lastActivity(s db.Session) time.Time {
+// LastActivity is when a session last recorded anything: its end time, or its
+// start or creation time when it has none.
+func LastActivity(s db.Session) time.Time {
 	for _, ts := range []*string{s.EndedAt, s.StartedAt, &s.CreatedAt} {
 		if ts == nil || *ts == "" {
 			continue

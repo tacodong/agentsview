@@ -158,6 +158,7 @@ type Server struct {
 	version               VersionInfo
 	chrome                chromeHost
 	dataDir               string
+	fleet                 fleetState
 
 	httpRemoteCleanupRegistry *remotesync.CleanupRegistry
 
@@ -914,6 +915,7 @@ func (s *Server) routes() {
 	s.registerTelemetryCaptureRoute()
 	s.registerAttentionRoute()
 	s.registerVikunjaRoutes()
+	s.registerFleetRoute()
 
 	if s.pprofEnabled {
 		s.handleHTTP(&huma.Operation{Method: http.MethodGet, Path: "/debug/pprof/", Hidden: true}, httppprof.Index)
