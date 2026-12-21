@@ -1,5 +1,5 @@
 ---
-last_edited: 2026-12-12
+last_edited: 2026-12-21
 ---
 
 # Session Format Source Inventory
@@ -657,8 +657,14 @@ fixtures retain this field; missing identities remain source-local.
   records of one `message.id`, so the parser cannot coalesce them. No
   `message.id` appeared with more than one `requestId`. The `message.id` alone
   therefore identifies the response; `requestId` joins the identity only when
-  the transcript records it. Session-owned dimensions and display metadata
-  also come from that earliest transcript. Numeric-string token values remain
+  the transcript records it. The stored session output total applies the same
+  identity within the session: it counts each response once, at its largest
+  output snapshot, including when an incremental sync appends the rest of a
+  response the session already stores, so it matches the session's usage
+  rows (`TestClaudeSplitResponseSessionTotalAcrossSyncs`). Sessions parsed
+  before that rule keep their larger total until a full resync.
+  Session-owned dimensions and display metadata also come from that earliest
+  transcript. Numeric-string token values remain
   accepted as compatibility input and are normalized before snapshot
   comparison on every backend. The SQLite and PostgreSQL read the exact
   top-level token path and nested server-tool path even in supported malformed
@@ -825,6 +831,39 @@ fixtures retain this field; missing identities remain source-local.
   Code 2.1.345: a launched fork records its `fork` entry before its
   `subprocess` entry, and a fresh process that the fork launches records only
   its own `subprocess` entry.
+
+    Resumed Claude Desktop transcripts (observed 2026-12-21 in transcripts
+    written by Claude Desktop's bundled Claude Code 2.1.309 to 2.1.352; no
+    public source) copy the earlier conversation without `forkedFrom` markers
+    or a `sessionKind:"bg"` stamp. Every copied line keeps its uuid and the
+    `sessionId` of the session that wrote it, so a resume of a resume opens
+    with its grandparent's lines, then its parent's, then its own. Each copied
+    uuid was present in the transcript its `sessionId` names, and the first
+    own entry's `parentUuid` pointed into the copy. Their `derived-from`
+    records pair each `via:"fork"` entry with a `via:"clear"` entry for the
+    same session, so the record names no parent. The parser therefore takes
+    the `sessionId` of the last copied chain line before the first line
+    carrying the transcript's own `sessionId` as the parent and trims against
+    that transcript like a recorded fork: only the leading lines its uuid set
+    covers are dropped, and the link stands when the transcript is absent. A
+    transcript with no line of its own keeps the first-`sessionId` link.
+    `TestClaudeResumeCopyTrimsAndLinksNearestParent` covers this.
+
+- **Attention signals (observed 2026-12-21):** On the `<synthetic>` assistant
+  notice Claude Code writes in place of a failed reply, it also writes
+  `isApiErrorMessage: true` and an `error` kind; `rate_limit`, `server_error`,
+  `authentication_failed`, and `unknown` were seen in recent local
+  transcripts. Its other `<synthetic>` replies, such as
+  `No response requested.`, carry no flag. The parser stores flagged notices
+  with `source_subtype` `api_error` (`claudeEntrySubtype` in
+  `internal/parser/claude.go`), and Needs Attention reports a session whose
+  last record is one as a confirmed error. Sessions stored before this change
+  keep an empty subtype until a full reparse. An open permission prompt writes
+  nothing: the transcript ends on the unanswered `tool_use`, as it does while
+  a tool runs, so Needs Attention can only infer it from silence. An
+  `AskUserQuestion` `tool_use` with no `tool_result` is the agent's own
+  question, read from `questions[0].question`, and counts as confirmed.
+  `TestClaudeAPIErrorSubtype` and `TestClassify` cover these cases.
 
 ## OpenClaude (`openclaude`)
 
@@ -1073,6 +1112,38 @@ fixtures retain this field; missing identities remain source-local.
   `TestCodexRecordMirrorUsesRecordThreadTotal`,
   `TestCodexRecordMirrorAfterCompactionCountsEachResponseOnce`, and
   `TestCodexPostCompactionIncrementalMatchesFullParse` cover these cases.
+
+- **Inherited usage on paginated rollouts (checked 2026-12-21 at
+  `57a86aa4a619b4df16421777106c529f88d16776`):** A revert page or a
+  referenced fork names its `history_base` and does not copy the base's
+  records. Resume and fork seed the session's token info from the base's last
+  `token_count`
+  ([resume](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L1944-L1949),
+  [fork](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L1990-L1995)), and
+  [`update_rate_limits`](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L6409-L6416)
+  and
+  [`set_total_tokens_full`](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/core/src/session/mod.rs#L6446-L6453)
+  emit that info unchanged. So the rollout can open with a `token_count` that
+  repeats the base's last call and cumulative total before its own first
+  response, and the base has already counted that call. A read-only scan of
+  1,836 local rollouts found 161 with `history_base` (119 revert pages, 42
+  forks). 10 pages and 1 fork wrote such a `token_count`, one page had no
+  response of its own, and each such event came before the file's first model
+  output. No `token_count` after a file's first model output repeated one of
+  its base's. The parser treats a `token_count` in a rollout with
+  `history_base`, before that file's first model output item or usage record,
+  as inherited: it seeds the cumulative baseline and counts nothing. Model output is an assistant
+  `message`, `reasoning`, or a `*_call` item in the
+  [response schema](https://github.com/openai/codex/blob/57a86aa4a619b4df16421777106c529f88d16776/codex-rs/protocol/src/models.rs#L1141-L1427);
+  user, developer, and inter-agent messages and tool outputs are inputs.
+  Checkpoint flag bit 9 carries the open state across appends without a
+  checkpoint version change; older cursors decode it as closed. Rollouts
+  without `history_base` keep their first `token_count`. The same mechanism
+  causes [#3931](https://github.com/kenn-io/agentsview/issues/3931) for
+  paginated forks. This fork keeps upstream's data version, so existing
+  archives need one `agentsview source sync --full`.
+  `TestCodexPaginatedRolloutSkipsInheritedTokenCount` and
+  `TestCodexCursorStateCheckpointRoundTrip` cover this behavior.
 
 - **Archived shell argv:** Older Codex shell calls record `command` as an
   argument array, including `bash -lc` scripts. Commit links read these arrays
@@ -1993,6 +2064,17 @@ fixtures retain this field; missing identities remain source-local.
   HTTP regression `TestHostedResumeUsesCapturedProviderIdentity` checks
   commands for both base and variant URLs. This is an Agentsview integration
   check; the producer format is unchanged.
+
+- **Attention signals (observed 2026-12-21):** Recent local Codex Desktop
+  rollouts persist `task_started`, `task_complete`, and `turn_aborted`
+  (`reason: "interrupted"`) event messages but no approval-request or error
+  event, so a turn waiting for approval looks like any unfinished turn and
+  Needs Attention infers it from silence. Codex Desktop records a question to
+  the user as a `request_user_input_async` `function_call` whose arguments
+  hold `questions[].title` and `options`; its output is `{"accepted":true}` at
+  once and the turn then completes. Needs Attention therefore counts a
+  `request_user_input_async` call after the last prompt of a completed turn
+  as a confirmed question. `TestClassify` covers both cases.
 
 ## TraeX (`traex`)
 

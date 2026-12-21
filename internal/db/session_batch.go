@@ -10,6 +10,7 @@ import (
 
 	"go.kenn.io/agentsview/internal/config"
 	"go.kenn.io/agentsview/internal/export"
+	"go.kenn.io/agentsview/internal/parser"
 )
 
 // SessionBatchWrite is one full session rewrite for a bulk
@@ -506,13 +507,15 @@ func sanitizeSessionBatchWriteContext(
 func batchMessageTokenTotalsContext(
 	ctx context.Context, msgs []Message,
 ) (totalOut int, hasOut bool, peakCtx int, hasCtx bool, err error) {
+	var output parser.ResponseOutputTotal
 	for _, msg := range msgs {
 		if err := ctx.Err(); err != nil {
 			return 0, false, 0, false, err
 		}
 		if msg.HasOutputTokens {
 			hasOut = true
-			totalOut += msg.OutputTokens
+			output.Add(msg.ClaudeMessageID, msg.ClaudeRequestID, msg.OutputTokens)
+			totalOut = output.Total()
 		}
 		if msg.HasContextTokens {
 			hasCtx = true

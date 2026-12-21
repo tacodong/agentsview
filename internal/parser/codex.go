@@ -445,6 +445,9 @@ func (b *codexSessionBuilder) processLine(ctx context.Context,
 		if b.suppresses(codexTypeResponseItem, payload) {
 			return false, nil
 		}
+		if codexIsModelOutput(payload) {
+			b.inheritedUsagePending = false
+		}
 		b.handleResponseItem(ctx, payload, ts)
 	case codexTypeEventMsg:
 		if payload.Get("type").Str == "thread_settings_applied" {
@@ -465,6 +468,7 @@ func (b *codexSessionBuilder) processLine(ctx context.Context,
 			b.observeTokenUsageRecordPayload(payload)
 			return false, nil
 		}
+		b.inheritedUsagePending = false
 		b.handleTokenUsageRecord(payload)
 	case codexTypeCompacted:
 		if b.suppresses(codexTypeCompacted, payload) {
@@ -518,6 +522,7 @@ func (b *codexSessionBuilder) handleSessionMeta(
 	if !codexAcceptSessionMetaID(&b.sessionID, strings.Clone(payload.Get("id").Str)) {
 		return false
 	}
+	firstMeta := !b.startCwdSeen
 	if !b.startCwdSeen {
 		b.startCwd = strings.Clone(payload.Get("cwd").Str)
 		b.startCwdSeen = true
@@ -526,6 +531,12 @@ func (b *codexSessionBuilder) handleSessionMeta(
 	b.historyBase = strings.Clone(strings.TrimSpace(payload.Get("history_base.thread_id").Str))
 	b.forkedFromID = strings.Clone(strings.TrimSpace(payload.Get("forked_from_id").Str))
 	b.forkBaseInherited = codexForkBaseInherited(payload, b.historyBase, b.forkedFromID)
+	if firstMeta && b.historyBase != "" {
+		// Resume and fork seed the session's token info from the base's last
+		// token_count, and rate-limit updates re-emit it unchanged before the
+		// rollout's first response.
+		b.inheritedUsagePending = true
+	}
 	b.agentPath = strings.Clone(strings.TrimSpace(payload.Get("agent_path").Str))
 	if b.agentPath == "" {
 		b.agentPath = strings.Clone(strings.TrimSpace(
@@ -976,8 +987,27 @@ func (b *codexSessionBuilder) markFirstUserReplayPossible() {
 func (b *codexSessionBuilder) handleTokenCountEvent(
 	payload gjson.Result,
 ) {
+	if b.inheritedUsagePending {
+		// The base page or fork source already counted this usage.
+		b.observeTokenCountPayload(payload)
+		return
+	}
 	if raw, ok := b.observeTokenCountPayload(payload); ok {
 		b.attachTokenUsage(raw)
+	}
+}
+
+// codexIsModelOutput reports whether a response_item is one a model response
+// writes: an assistant message, reasoning, or a tool call. Inputs such as
+// user, developer, and inter-agent messages and tool outputs are not.
+func codexIsModelOutput(payload gjson.Result) bool {
+	switch itemType := payload.Get("type").Str; itemType {
+	case "message":
+		return payload.Get("role").Str == "assistant"
+	case "reasoning":
+		return true
+	default:
+		return strings.HasSuffix(itemType, "_call")
 	}
 }
 

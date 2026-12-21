@@ -20,6 +20,7 @@ nav = [
   ]},
   {"Browsing & Search" = [
     {"Recent Edits" = "recent-edits.md"},
+    {"Needs Attention" = "needs-attention.md"},
     {"Semantic Search" = "semantic-search.md"},
     {"Semantic Search Internals" = "semantic-search-internals.md"},
     {"Recall (Experimental)" = "recall.md"},

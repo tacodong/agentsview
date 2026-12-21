@@ -1,0 +1,49 @@
+{
+  "nav_attention": "Requiere atención",
+  "attention_title": "Requiere atención",
+  "attention_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sesiones activas en la última hora que pueden necesitarte. Los elementos confirmados se basan en un registro del agente; los inferidos, solo en el silencio.",
+        "countPlural=other": "Sesiones activas en las últimas {countLabel} horas que pueden necesitarte. Los elementos confirmados se basan en un registro del agente; los inferidos, solo en el silencio."
+      }
+    }
+  ],
+  "attention_loading": "Cargando las sesiones que requieren atención...",
+  "attention_empty": "Nada te necesita ahora",
+  "attention_empty_desc": "Aquí aparecen las sesiones que te hacen una pregunta, se detienen por un error, se quedan en silencio a mitad de turno o terminan un turno.",
+  "attention_refresh": "Actualizar",
+  "attention_show_reviewed": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Mostrar {countLabel} revisada",
+        "countPlural=other": "Mostrar {countLabel} revisadas"
+      }
+    }
+  ],
+  "attention_mark_reviewed": "Marcar como revisada",
+  "attention_mark_reviewed_label": "Marcar como revisada: {title}",
+  "attention_reviewed": "Revisada",
+  "attention_truncated": "Había más sesiones activas de las que cubre una comprobación, así que se omitieron las más antiguas.",
+  "attention_untitled": "Sesión sin título",
+  "attention_last_activity": "activa {time}",
+  "attention_pending_tools": "Esperando a {tools}",
+  "attention_kind_question": "Te hizo una pregunta",
+  "attention_kind_error": "Se detuvo por un error",
+  "attention_kind_pending": "Puede estar esperando aprobación",
+  "attention_kind_stalled": "Detenida a mitad de turno",
+  "attention_kind_finished": "Terminó su turno",
+  "attention_evidence_confirmed": "Confirmado",
+  "attention_evidence_inferred": "Inferido",
+  "attention_signal_ask_user_question": "AskUserQuestion sin respuesta",
+  "attention_signal_request_user_input": "request_user_input en el último turno",
+  "attention_signal_api_error": "error de API registrado",
+  "attention_signal_turn_complete": "el agente terminó su turno",
+  "attention_signal_tool_call_pending": "llamada a herramienta o turno sin terminar, en silencio",
+  "attention_signal_truncated": "la transcripción termina a mitad de un registro, en silencio",
+  "attention_signal_tool_result_last": "el último registro es un resultado de herramienta, en silencio"
+}

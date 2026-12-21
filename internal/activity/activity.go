@@ -124,8 +124,9 @@ type SessionTokenCoverage struct {
 }
 
 // SessionUsageRows is a globally ordered, cross-session-deduplicated usage
-// row set. RawOutputTokensBySession records output from every usage row before
-// snapshot selection or cross-session deduplication. DeduplicatedOutputTokens
+// row set. RawOutputTokensBySession records each session's output before
+// cross-session deduplication, counting each Claude response once at its
+// largest snapshot as the session's stored total does. DeduplicatedOutputTokens
 // records output removed from each session when an earlier transcript already
 // represented the same usage.
 // CanonicalTokenCoverageBySession describes the output and context categories

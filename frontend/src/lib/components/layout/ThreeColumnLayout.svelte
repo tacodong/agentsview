@@ -27,6 +27,7 @@
     ActivityIcon,
     DatabaseIcon,
     Grid2x2Icon,
+    InboxIcon,
     LayoutGridIcon,
     LightbulbIcon,
     LogsIcon,
@@ -231,6 +232,14 @@
       >
         <LayoutGridIcon size="12" strokeWidth="2" aria-hidden="true" />
         {m.nav_sessions()}
+      </button>
+      <button
+        class="mobile-nav-btn"
+        class:active={router.route === "attention"}
+        onclick={() => mobileNav("attention")}
+      >
+        <InboxIcon size="12" strokeWidth="2" aria-hidden="true" />
+        {m.nav_attention()}
       </button>
       <button
         class="mobile-nav-btn"

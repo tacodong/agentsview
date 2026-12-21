@@ -13,7 +13,9 @@ import (
 )
 
 var (
-	releaseVersionPattern = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+$`)
+	// Fork releases (tacodong/agentsview) add a -fork.N suffix and publish
+	// their own release files, so they provision remotes like a release.
+	releaseVersionPattern = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+(-fork\.[0-9]+)?$`)
 	unsafeIdentityChars   = regexp.MustCompile(`[^0-9A-Za-z._+-]`)
 )
 

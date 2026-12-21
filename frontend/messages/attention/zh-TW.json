@@ -1,0 +1,49 @@
+{
+  "nav_attention": "待處理",
+  "attention_title": "待處理",
+  "attention_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "最近 {countLabel} 小時內活躍、可能需要你處理的工作階段。「已確認」來自代理寫下的紀錄；「推斷」僅依據沉默時間。",
+        "countPlural=other": "最近 {countLabel} 小時內活躍、可能需要你處理的工作階段。「已確認」來自代理寫下的紀錄；「推斷」僅依據沉默時間。"
+      }
+    }
+  ],
+  "attention_loading": "正在載入待處理的工作階段...",
+  "attention_empty": "目前沒有需要你處理的工作階段",
+  "attention_empty_desc": "向你提問、因錯誤停止、在回合中途沉默或完成回合的工作階段會顯示在這裡。",
+  "attention_refresh": "重新整理",
+  "attention_show_reviewed": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "顯示 {countLabel} 個已檢視",
+        "countPlural=other": "顯示 {countLabel} 個已檢視"
+      }
+    }
+  ],
+  "attention_mark_reviewed": "標記為已檢視",
+  "attention_mark_reviewed_label": "標記為已檢視：{title}",
+  "attention_reviewed": "已檢視",
+  "attention_truncated": "活躍的工作階段超過單次檢查的上限，最舊的已略過。",
+  "attention_untitled": "未命名的工作階段",
+  "attention_last_activity": "{time}活躍",
+  "attention_pending_tools": "等待 {tools}",
+  "attention_kind_question": "向你提問",
+  "attention_kind_error": "因錯誤停止",
+  "attention_kind_pending": "可能在等待核准",
+  "attention_kind_stalled": "回合中途停滯",
+  "attention_kind_finished": "已完成回合",
+  "attention_evidence_confirmed": "已確認",
+  "attention_evidence_inferred": "推斷",
+  "attention_signal_ask_user_question": "AskUserQuestion 尚未回答",
+  "attention_signal_request_user_input": "最後一個回合中有 request_user_input",
+  "attention_signal_api_error": "記錄了 API 錯誤",
+  "attention_signal_turn_complete": "代理已結束回合",
+  "attention_signal_tool_call_pending": "工具呼叫或回合未完成，目前沉默",
+  "attention_signal_truncated": "紀錄在中途截斷，目前沉默",
+  "attention_signal_tool_result_last": "最後一筆紀錄是工具結果，目前沉默"
+}
