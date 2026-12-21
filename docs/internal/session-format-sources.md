@@ -1,5 +1,5 @@
 ---
-last_edited: 2026-12-15
+last_edited: 2026-12-21
 ---
 
 # Session Format Source Inventory
@@ -658,8 +658,14 @@ fixtures retain this field; missing identities remain source-local.
   records of one `message.id`, so the parser cannot coalesce them. No
   `message.id` appeared with more than one `requestId`. The `message.id` alone
   therefore identifies the response; `requestId` joins the identity only when
-  the transcript records it. Session-owned dimensions and display metadata
-  also come from that earliest transcript. Numeric-string token values remain
+  the transcript records it. The stored session output total applies the same
+  identity within the session: it counts each response once, at its largest
+  output snapshot, including when an incremental sync appends the rest of a
+  response the session already stores, so it matches the session's usage
+  rows (`TestClaudeSplitResponseSessionTotalAcrossSyncs`). Sessions parsed
+  before that rule keep their larger total until a full resync.
+  Session-owned dimensions and display metadata also come from that earliest
+  transcript. Numeric-string token values remain
   accepted as compatibility input and are normalized before snapshot
   comparison on every backend. The SQLite and PostgreSQL read the exact
   top-level token path and nested server-tool path even in supported malformed

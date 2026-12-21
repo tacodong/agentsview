@@ -752,7 +752,20 @@ func (e *Engine) tryIncrementalJSONL(
 		}
 	}
 
-	totalOut := inc.TotalOutputTokens
+	// A Claude response that continues a stored one counts only what it
+	// adds to the stored rows' largest output, as a full parse counts it.
+	var output parser.ResponseOutputTotal
+	output.AddTotal(inc.TotalOutputTokens)
+	if ids := claudeResponseIDs(newMsgs); len(ids) > 0 {
+		stored, err := e.db.ClaudeResponseOutputs(ctx, inc.ID, ids)
+		if err != nil {
+			lease.Release()
+			return processResult{err: err}, true
+		}
+		for _, r := range stored {
+			output.Seed(r.MessageID, r.RequestID, r.OutputTokens)
+		}
+	}
 	peakCtx := inc.PeakContextTokens
 	hasTotalOut := inc.HasTotalOutputTokens
 	hasPeakCtx := inc.HasPeakContextTokens
@@ -764,7 +777,7 @@ func (e *Engine) tryIncrementalJSONL(
 		// what the persisted rows justify (parity with the full path, which
 		// re-derives message-derived totals from the clamped rows).
 		if msgHasOut {
-			totalOut += clampedTokens(m.OutputTokens)
+			output.Add(m.ClaudeMessageID, m.ClaudeRequestID, clampedTokens(m.OutputTokens))
 			hasTotalOut = true
 		}
 		if ctx := clampedTokens(m.ContextTokens); msgHasCtx &&
@@ -775,7 +788,7 @@ func (e *Engine) tryIncrementalJSONL(
 	}
 	for _, usageUpdate := range messageUsageUpdates {
 		if usageUpdate.HasOutputTokens {
-			totalOut += clampedTokens(usageUpdate.OutputTokens)
+			output.AddTotal(clampedTokens(usageUpdate.OutputTokens))
 			hasTotalOut = true
 		}
 		if ctx := clampedTokens(usageUpdate.ContextTokens); usageUpdate.HasContextTokens && (!hasPeakCtx || ctx > peakCtx) {
@@ -783,6 +796,7 @@ func (e *Engine) tryIncrementalJSONL(
 			hasPeakCtx = true
 		}
 	}
+	totalOut := output.Total()
 
 	if len(newMsgs) == 0 {
 		// No new messages, but advance the offset past
@@ -1047,4 +1061,19 @@ func (e *Engine) tryClaudeSplitSuffixUpdate(
 		suffixReplace:      true,
 		replaceFromOrdinal: runOrdinal,
 	}, nil
+}
+
+// claudeResponseIDs returns the distinct Claude message ids of the messages
+// that carry output tokens.
+func claudeResponseIDs(msgs []parser.ParsedMessage) []string {
+	var ids []string
+	seen := make(map[string]bool)
+	for _, m := range msgs {
+		if _, hasOut := m.TokenPresence(); hasOut && m.ClaudeMessageID != "" &&
+			!seen[m.ClaudeMessageID] {
+			seen[m.ClaudeMessageID] = true
+			ids = append(ids, m.ClaudeMessageID)
+		}
+	}
+	return ids
 }
