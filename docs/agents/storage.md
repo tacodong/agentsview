@@ -77,6 +77,14 @@ provider can append its first digest at the current version. If records
 conflict, keep the record from main, remove your unmerged conflicting record,
 and take the next version.
 
+This fork keeps upstream's data version, so a fork parser change that alters a
+recorded input's output records an override in
+`internal/parser/testdata/fork-output-digests.json` instead: the input's
+upstream digest at the current version and the fork's digest. The override
+applies only while both still match, so an upstream change to that input or a
+later fork change fails the check until the override is re-recorded. Existing
+archives take the change on a full resync.
+
 The digest covers only inputs in `internal/parser/testdata/data-version-corpus`.
 Parser behavior outside that corpus is unguarded. Add a representative input for
 each new stored-output behavior.

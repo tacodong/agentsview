@@ -6268,6 +6268,37 @@ schemas keep their existing ordering behavior.
   identifies the call. Data version 199 reparses `antigravity` and
   `antigravity-cli` sources in place.
 
+- **Typed tool bodies (checked 2026-12-21):** Older builds write a tool's
+  output in a typed body instead of `generic`. The descriptors embedded in the
+  Antigravity 2.42.0 macOS `language_server` (SHA-256
+  `9280007552372f173c275e62891deec87361f016411e28ee97007771ec5cda81`) name
+  them: `grep_search` 13 (`raw_output` 3), `view_file` 14 (`content` 4),
+  `list_directory` 15 (`results` 3 → `name` 1, `is_dir` 2), `run_command` 28
+  (`combined_output` 21 → `full` 1), `read_url_content` 40 (`web_document` 2
+  → `text` 2), and `search_web` 42 (`summary` 5). In 24 local conversations
+  from mid-2026 builds, 861 `run_command` steps (815 with combined output),
+  105 `view_file`, 52 `list_directory`, 20 `grep_search`, 51 `search_web`, and
+  2 `read_url_content` steps each repeat their call in `metadata.tool_call`,
+  and none has a brain transcript. The decoder reads these fields as the
+  call's result; `combined_output_snapshot` (26) was never set without 21.
+  Other typed bodies, such as `code_action`, still give no output.
+
+- **End time (checked 2026-12-21):** `annotations/<uuid>.pbtxt` records
+  `last_user_view_time`, the last time the user opened the conversation. It
+  is not activity: in 24 local conversations from mid-2026 builds, 14 carried
+  the same view time six months after their last step. The session ends with
+  its newest message. The annotation still changes the fingerprint for
+  titles.
+
+- **Ending (checked 2026-12-21):** `steps.status` and the payload's field 4
+  are a `CortexStepStatus` (`DONE` 3, `CANCELED` 6, `ERROR` 7, among others in
+  the 2.42.0 descriptors). Antigravity's agent loop ends a turn with a planner
+  response that calls no tool. When the last non-system step of a database
+  transcript is such a response with status `DONE`, the session's termination
+  status is `awaiting_user`; a final planner call with no step that ran it is
+  `tool_call_pending`; anything else is `clean`. A sidecar or brain-transcript
+  stand-in records no status and leaves the ending unknown.
+
 - **Agentsview:** `internal/parser/antigravity.go`,
   `internal/parser/antigravity_proto.go`,
   `internal/parser/antigravity_brain_transcript.go`, and
@@ -6429,6 +6460,28 @@ schemas keep their existing ordering behavior.
   versionless display slug, Agentsview adopts `response_model` so multi-day
   sessions do not split across versionless and versioned slugs. Data version
   235 reparses existing `antigravity` and `antigravity-cli` sources in place.
+  Rechecked 2026-12-21 against local Antigravity IDE conversations, whose
+  prompt context records the user's `Model Selection`. Generations with no
+  `model_display_name` write `response_model` `gemini-3-flash-a` (1,402
+  generations in 14 conversations; 12 record selecting Gemini 3.5 Flash and 2
+  record no selection) and `gemini-3.8-flash-n` (188 generations in 2
+  conversations selecting `Gemini 3.8 Flash (Medium)` under executor
+  `gemini-3.8-flash-medium`); generations with a display name pair `-n` with
+  `Gemini 3.8 Flash (High)`. Agentsview maps `gemini-3-flash-a` to
+  `gemini-3.5-flash` without an effort: for Gemini 3.5 Flash the executor
+  suffix does not follow the selection (conversations that only select `Low`
+  run `gemini-3.5-flash-extra-low`, only `Medium` run `gemini-3.5-flash-low`,
+  and only `High` run `gemini-3-flash-agent`). `-n` is a serving suffix
+  stripped like `-exp-b`, so the covering executor supplies model and
+  effort. Orchestrator mode writes
+  `Orchestrator (Argon)` (response `gemini-pro-orchestrator-g1-pro`) for the
+  orchestrator and `Gemini 4 Hydrogen (Orchestrator)` (response
+  `gemini-flash-worker-agy`) for its workers, in 218 generations across 2
+  conversations. The worker label names its model before the mode, so it
+  becomes `gemini-4-hydrogen`. The orchestrator label names only the element,
+  so it becomes the versionless `gemini-argon`, which pricing aliases to
+  Gemini 4 Argon. No data version change; existing archives take these on a
+  full resync (`agentsview source sync --full`).
   Observed serving canary suffixes (such as `-exp-b`) still normalize against
   the covering executor model while preserving distinct product models ending
   in generic `-exp` (such as `gemini-2.0-flash-exp`). Data version 186
