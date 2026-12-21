@@ -668,6 +668,7 @@ func antigravityProviderCapabilities() Capabilities {
 			PerMessageTokenUsage: CapabilitySupported,
 			AggregateUsageEvents: CapabilitySupported,
 			Model:                CapabilitySupported,
+			TerminationStatus:    CapabilitySupported,
 		},
 		// The fingerprint covers the summary store's workspace and parent,
 		// which change without touching the conversation's own files.

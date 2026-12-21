@@ -45,5 +45,8 @@
   "attention_signal_turn_complete": "代理已結束回合",
   "attention_signal_tool_call_pending": "工具呼叫或回合未完成，目前沉默",
   "attention_signal_truncated": "紀錄在中途截斷，目前沉默",
-  "attention_signal_tool_result_last": "最後一筆紀錄是工具結果，目前沉默"
+  "attention_signal_tool_result_last": "最後一筆紀錄是工具結果，目前沉默",
+  "attention_group_by": "分組方式",
+  "attention_group_status": "狀態",
+  "attention_group_repository": "儲存庫"
 }

@@ -212,10 +212,12 @@
     ) ?? item.group?.sessions[0];
   }
 
+  /** A visible row loads its details once: an unnamed row for its title,
+   * and every row for the branch and folder its checkout line shows,
+   * which the skinny index does not carry. */
   function needsVisibleHydration(item: DisplayItem): boolean {
     const session = sessionForItem(item);
-    if (!session?.is_index_only || sessions.details.has(session.id)) return false;
-    return !session.display_name;
+    return Boolean(session?.is_index_only) && !sessions.details.has(session!.id);
   }
 
   function hydrationIdsForItems(items: DisplayItem[]): string[] {

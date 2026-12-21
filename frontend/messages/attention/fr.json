@@ -45,5 +45,8 @@
   "attention_signal_turn_complete": "l’agent a terminé son tour",
   "attention_signal_tool_call_pending": "appel d’outil ou tour inachevé, silencieux",
   "attention_signal_truncated": "la transcription s’arrête en plein enregistrement, silencieuse",
-  "attention_signal_tool_result_last": "le dernier enregistrement est un résultat d’outil, silencieux"
+  "attention_signal_tool_result_last": "le dernier enregistrement est un résultat d’outil, silencieux",
+  "attention_group_by": "Grouper par",
+  "attention_group_status": "État",
+  "attention_group_repository": "Dépôt"
 }

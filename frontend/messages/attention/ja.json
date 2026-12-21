@@ -45,5 +45,8 @@
   "attention_signal_turn_complete": "エージェントがターンを終了",
   "attention_signal_tool_call_pending": "未完了のツール呼び出しかターン、現在無応答",
   "attention_signal_truncated": "記録の途中で終わっている、現在無応答",
-  "attention_signal_tool_result_last": "最後の記録がツール結果、現在無応答"
+  "attention_signal_tool_result_last": "最後の記録がツール結果、現在無応答",
+  "attention_group_by": "グループ化",
+  "attention_group_status": "状態",
+  "attention_group_repository": "リポジトリ"
 }

@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { Button, Checkbox, Chip, EmptyState } from "@kenn-io/kit-ui";
+  import { Button, Checkbox, Chip, EmptyState, SegmentedControl } from "@kenn-io/kit-ui";
   import { onDestroy, onMount } from "svelte";
   import LibraryPageHeader from "../shared/LibraryPageHeader.svelte";
   import LoadError from "../shared/LoadError.svelte";
   import LoadingState from "../shared/LoadingState.svelte";
+  import CheckoutLabel from "../shared/CheckoutLabel.svelte";
   import { m } from "../../i18n/index.js";
   import { InboxIcon } from "../../icons.js";
   import {
@@ -17,18 +18,24 @@
   import { failureMessage } from "../../utils/failure.js";
   import { formatCount, formatRelativeTime } from "../../utils/format.js";
   import { LatestRead } from "../../utils/latest-read.js";
+  import { distinctFolderName, sessionCheckout } from "../../utils/checkout.js";
   import { isReviewed, loadReviewed, markReviewed, type ReviewedMarks } from "./reviewed.js";
+  import {
+    groupAttentionItems,
+    loadGroupMode,
+    saveGroupMode,
+    type AttentionGroupMode,
+  } from "./grouping.js";
 
   /** How often the list refreshes while the page is open. */
   const REFRESH_MS = 30_000;
-
-  const KIND_ORDER: AttentionKind[] = ["question", "error", "pending", "stalled", "finished"];
 
   let report = $state<AttentionReport | null>(null);
   let loading = $state(true);
   let loadError: string | null = $state(null);
   let showReviewed = $state(false);
   let marks: ReviewedMarks = $state(loadReviewed());
+  let groupMode: AttentionGroupMode = $state(loadGroupMode());
   const read = new LatestRead();
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -37,12 +44,16 @@
   const visible = $derived(
     showReviewed ? items : items.filter((item) => !isReviewed(marks, item)),
   );
-  const groups = $derived(
-    KIND_ORDER.map((kind) => ({
-      kind,
-      items: visible.filter((item) => item.kind === kind),
-    })).filter((group) => group.items.length > 0),
-  );
+  const groups = $derived(groupAttentionItems(visible, groupMode));
+  const groupOptions = $derived([
+    { value: "status", label: m.attention_group_status() },
+    { value: "repository", label: m.attention_group_repository() },
+  ]);
+
+  function setGroupMode(value: string) {
+    groupMode = value === "repository" ? "repository" : "status";
+    saveGroupMode(groupMode);
+  }
 
   async function load() {
     const signal = read.begin();
@@ -126,12 +137,6 @@
     }
     return item.detail;
   }
-
-  function folderName(cwd: string | undefined): string {
-    if (!cwd) return "";
-    const parts = cwd.split(/[\\/]/).filter(Boolean);
-    return parts[parts.length - 1] ?? "";
-  }
 </script>
 
 <div class="attention-page">
@@ -151,6 +156,12 @@
     {/snippet}
     {#snippet actions()}
       <div class="attention-actions">
+        <SegmentedControl
+          options={groupOptions}
+          value={groupMode}
+          ariaLabel={m.attention_group_by()}
+          onchange={setGroupMode}
+        />
         {#if reviewedCount > 0 || showReviewed}
           <Checkbox
             bind:checked={showReviewed}
@@ -187,16 +198,18 @@
     {#if report?.truncated}
       <p class="attention-note">{m.attention_truncated()}</p>
     {/if}
-    {#each groups as group (group.kind)}
-      <section class="attention-group" aria-labelledby={`attention-${group.kind}`}>
-        <h2 id={`attention-${group.kind}`} class="attention-group-title">
-          {kindLabel(group.kind)}
+    {#each groups as group, groupIndex (group.key)}
+      <section class="attention-group" aria-labelledby={`attention-group-${groupIndex}`}>
+        <h2 id={`attention-group-${groupIndex}`} class="attention-group-title">
+          {groupMode === "status" ? kindLabel(group.key as AttentionKind) : group.key}
           <span class="attention-group-count">{formatCount(group.items.length)}</span>
         </h2>
         <ul class="attention-list">
           {#each group.items as item (item.session_id)}
             {@const reviewed = isReviewed(marks, item)}
             {@const detail = detailText(item)}
+            {@const checkout = sessionCheckout(item)}
+            {@const folder = distinctFolderName(checkout)}
             <li class="attention-row" class:reviewed>
               <div class="attention-row-main">
                 <a
@@ -216,15 +229,18 @@
                       ? m.attention_evidence_confirmed()
                       : m.attention_evidence_inferred()}
                   </Chip>
+                  {#if groupMode === "repository"}
+                    <span class="attention-kind">{kindLabel(item.kind)}</span>
+                  {/if}
                   <span class="attention-signal">{signalLabel(item.signal)}</span>
                   <span class="attention-sep" aria-hidden="true">·</span>
                   <span class="attention-agent">{item.agent}</span>
-                  <span class="attention-project">{item.project}</span>
-                  {#if item.git_branch}
-                    <span class="attention-branch">{item.git_branch}</span>
+                  {#if groupMode === "status"}
+                    <span class="attention-project">{item.project}</span>
                   {/if}
-                  {#if folderName(item.cwd) && folderName(item.cwd) !== item.project}
-                    <span class="attention-folder" title={item.cwd}>{folderName(item.cwd)}</span>
+                  <span class="attention-checkout"><CheckoutLabel {checkout} /></span>
+                  {#if folder}
+                    <span class="attention-folder" title={item.cwd}>{folder}</span>
                   {/if}
                   <span class="attention-sep" aria-hidden="true">·</span>
                   <span class="attention-time">
@@ -362,8 +378,21 @@
     font-weight: 600;
   }
 
+  .attention-kind {
+    font-weight: 600;
+  }
+
+  .attention-checkout {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 360px;
+  }
+
+  .attention-checkout:empty {
+    display: none;
+  }
+
   .attention-project,
-  .attention-branch,
   .attention-folder {
     max-width: 220px;
     overflow: hidden;
@@ -371,7 +400,6 @@
     text-overflow: ellipsis;
   }
 
-  .attention-branch,
   .attention-folder {
     font-family: var(--font-mono);
   }

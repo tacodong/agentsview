@@ -3,6 +3,7 @@ package parser
 import (
 	"database/sql"
 	"encoding/json/v2"
+	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
@@ -15,6 +16,11 @@ import (
 // becomes a message.
 func TestDecodeAntigravityStepBodies(t *testing.T) {
 	read := agTestToolCall{id: "call_read", name: "read_file", args: `{"Path":"/w/a.go"}`}
+	run := agTestToolCall{id: "call_run", name: "run_command", args: `{"CommandLine":"go test ./..."}`}
+	list := agTestToolCall{id: "call_list", name: "list_dir", args: `{"DirectoryPath":"/w"}`}
+	grep := agTestToolCall{id: "call_grep", name: "grep_search", args: `{"Query":"TODO"}`}
+	search := agTestToolCall{id: "call_search", name: "search_web", args: `{"query":"go release"}`}
+	fetch := agTestToolCall{id: "call_fetch", name: "read_url_content", args: `{"Url":"https://example.com"}`}
 	tests := []struct {
 		name    string
 		kind    int
@@ -129,6 +135,72 @@ func TestDecodeAntigravityStepBodies(t *testing.T) {
 			want: ParsedMessage{Role: RoleUser, Content: "/plan Summarize calc.py", DialogueText: new("/plan Summarize calc.py")},
 		},
 		{
+			name: "run_command body's combined output is the result of its call",
+			kind: 21,
+			payload: agTestTypedToolStep(21, run, 28,
+				pbField{num: 2, wire: pbWireBytes, bytes: []byte("/w")},
+				pbField{num: 21, wire: pbWireBytes, bytes: encodePB([]pbField{
+					{num: 1, wire: pbWireBytes, bytes: []byte("ok  ./...\n")},
+				})}),
+			want: agTestResultMessage("call_run", "ok  ./...\n"),
+		},
+		{
+			name:    "run_command body with no output has an empty result",
+			kind:    21,
+			payload: agTestTypedToolStep(21, run, 28, pbField{num: 2, wire: pbWireBytes, bytes: []byte("/w")}),
+			want:    agTestResultMessage("call_run", ""),
+		},
+		{
+			name: "view_file body's content is the result of its call",
+			kind: 8,
+			payload: agTestTypedToolStep(8, read, 14,
+				pbField{num: 1, wire: pbWireBytes, bytes: []byte("file:///w/a.go")},
+				pbField{num: 4, wire: pbWireBytes, bytes: []byte("package a\n")}),
+			want: agTestResultMessage("call_read", "package a\n"),
+		},
+		{
+			name: "list_directory body lists entry names with directories marked",
+			kind: 9,
+			payload: agTestTypedToolStep(9, list, 15,
+				pbField{num: 1, wire: pbWireBytes, bytes: []byte("file:///w")},
+				pbField{num: 3, wire: pbWireBytes, bytes: encodePB([]pbField{
+					{num: 1, wire: pbWireBytes, bytes: []byte("cmd")},
+					{num: 2, wire: pbWireVarint, varint: 1},
+				})},
+				pbField{num: 3, wire: pbWireBytes, bytes: encodePB([]pbField{
+					{num: 1, wire: pbWireBytes, bytes: []byte("go.mod")},
+					{num: 4, wire: pbWireVarint, varint: 120},
+				})}),
+			want: agTestResultMessage("call_list", "cmd/\ngo.mod"),
+		},
+		{
+			name: "grep_search body's raw output is the result of its call",
+			kind: 7,
+			payload: agTestTypedToolStep(7, grep, 13,
+				pbField{num: 1, wire: pbWireBytes, bytes: []byte("TODO")},
+				pbField{num: 3, wire: pbWireBytes, bytes: []byte("a.go:3: // TODO")}),
+			want: agTestResultMessage("call_grep", "a.go:3: // TODO"),
+		},
+		{
+			name: "search_web body's summary is the result of its call",
+			kind: 33,
+			payload: agTestTypedToolStep(33, search, 42,
+				pbField{num: 1, wire: pbWireBytes, bytes: []byte("go release")},
+				pbField{num: 5, wire: pbWireBytes, bytes: []byte("Go 1.27 is current.")}),
+			want: agTestResultMessage("call_search", "Go 1.27 is current."),
+		},
+		{
+			name: "read_url_content body's document text is the result of its call",
+			kind: 31,
+			payload: agTestTypedToolStep(31, fetch, 40,
+				pbField{num: 1, wire: pbWireBytes, bytes: []byte("https://example.com")},
+				pbField{num: 2, wire: pbWireBytes, bytes: encodePB([]pbField{
+					{num: 3, wire: pbWireBytes, bytes: []byte("https://example.com")},
+					{num: 2, wire: pbWireBytes, bytes: []byte("Example Domain")},
+				})}),
+			want: agTestResultMessage("call_fetch", "Example Domain"),
+		},
+		{
 			name:    "body this decoder does not read has nothing to show",
 			kind:    8,
 			payload: agTestStep(8, 1779000000, nil, pbField{num: 41, wire: pbWireBytes, bytes: []byte("x")}),
@@ -149,6 +221,25 @@ func TestDecodeAntigravityStepBodies(t *testing.T) {
 			got.antigravityTypedPrompt = false
 			assert.Equal(t, want, got)
 		})
+	}
+}
+
+// agTestTypedToolStep is a step an older build wrote for call, with the
+// typed body bodyField holding body instead of a generic body.
+func agTestTypedToolStep(kind int, call agTestToolCall, bodyField int, body ...pbField) []byte {
+	return agTestStep(kind, 1779000000,
+		[]pbField{{num: 4, wire: pbWireBytes, bytes: call.encode()}},
+		pbField{num: bodyField, wire: pbWireBytes, bytes: encodePB(body)})
+}
+
+// agTestResultMessage is the result-only message for a call's output.
+func agTestResultMessage(callID, output string) ParsedMessage {
+	raw, _ := json.Marshal(output)
+	return ParsedMessage{
+		Role: RoleUser, DialogueText: new(""),
+		ToolResults: []ParsedToolResult{{
+			ToolUseID: callID, ContentRaw: string(raw), ContentLength: len(output),
+		}},
 	}
 }
 
@@ -610,4 +701,116 @@ func TestAntigravityDialogueTextAcrossPaths(t *testing.T) {
 		assert.Equal(t, new("[task.md]\n# Tasks\n- Verify export"), msgs[0].DialogueText)
 		assert.Equal(t, new("legacy prompt"), msgs[1].DialogueText)
 	})
+}
+
+// agTestWithStatus returns payload with its CortexStepStatus set to status.
+func agTestWithStatus(t *testing.T, payload []byte, status uint64) []byte {
+	t.Helper()
+	fields, err := agProtoParse(payload)
+	require.NoError(t, err)
+	out := make([]pbField, 0, len(fields))
+	for _, f := range fields {
+		pf := pbField{num: f.Number, wire: f.Wire, varint: f.Varint, bytes: f.Bytes}
+		if f.Number == 4 {
+			pf.varint = status
+		}
+		out = append(out, pf)
+	}
+	return encodePB(out)
+}
+
+// TestAntigravityIDETermination pins how an IDE conversation's ending is
+// classified from its steps, which Needs Attention reads.
+func TestAntigravityIDETermination(t *testing.T) {
+	run := agTestToolCall{id: "call_run", name: "run_command", args: `{"CommandLine":"make"}`}
+	const (
+		running = 2 // CORTEX_STEP_STATUS_RUNNING
+		errored = 7 // CORTEX_STEP_STATUS_ERROR
+	)
+	tests := []struct {
+		name  string
+		steps func(t *testing.T) [][]byte
+		want  TerminationStatus
+	}{
+		{
+			name: "a final reply that calls no tool waits on the user",
+			steps: func(*testing.T) [][]byte {
+				return [][]byte{
+					agTestUserStep(1779000000, "build it"),
+					agTestPlannerStep(1779000010, "", "", run),
+					agTestToolStep(1779000020, run, "ok"),
+					agTestPlannerStep(1779000030, "Built.", ""),
+				}
+			},
+			want: TerminationAwaitingUser,
+		},
+		{
+			name: "a system row after the final reply does not change the ending",
+			steps: func(*testing.T) [][]byte {
+				return [][]byte{
+					agTestUserStep(1779000000, "build it"),
+					agTestPlannerStep(1779000030, "Built.", ""),
+					agTestSystemStep(1779000040, "task finished"),
+				}
+			},
+			want: TerminationAwaitingUser,
+		},
+		{
+			name: "a call with no step that ran it is pending",
+			steps: func(*testing.T) [][]byte {
+				return [][]byte{
+					agTestUserStep(1779000000, "build it"),
+					agTestPlannerStep(1779000010, "Running make.", "", run),
+				}
+			},
+			want: TerminationToolCallPending,
+		},
+		{
+			name: "a final reply still generating has not finished the turn",
+			steps: func(t *testing.T) [][]byte {
+				return [][]byte{
+					agTestUserStep(1779000000, "build it"),
+					agTestWithStatus(t, agTestPlannerStep(1779000030, "Buil", ""), running),
+				}
+			},
+			want: TerminationClean,
+		},
+		{
+			name: "a final reply that errored has not finished the turn",
+			steps: func(t *testing.T) [][]byte {
+				return [][]byte{
+					agTestUserStep(1779000000, "build it"),
+					agTestWithStatus(t, agTestPlannerStep(1779000030, "Built.", ""), errored),
+				}
+			},
+			want: TerminationClean,
+		},
+		{
+			name: "a prompt after the final reply is not waiting on the user",
+			steps: func(*testing.T) [][]byte {
+				return [][]byte{
+					agTestPlannerStep(1779000030, "Built.", ""),
+					agTestUserStep(1779000040, "now ship it"),
+				}
+			},
+			want: TerminationClean,
+		},
+	}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			root := t.TempDir()
+			id := fmt.Sprintf("aaaa%04d-bbbb-cccc-dddd-eeeeeeeeeeee", i)
+			path := filepath.Join(root, "conversations", id+".db")
+			mustMkdir(t, filepath.Dir(path))
+			db, err := sql.Open("sqlite3", path)
+			require.NoError(t, err)
+			createAntigravityStepTables(t, db)
+			agTestInsertSteps(tt.steps(t)...)(t, db)
+			require.NoError(t, db.Close())
+
+			sess, _, _, err := parseAntigravityTestSession(t, path, "", "m")
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, sess.TerminationStatus)
+		})
+	}
 }
