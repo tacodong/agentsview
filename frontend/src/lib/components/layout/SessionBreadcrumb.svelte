@@ -36,6 +36,8 @@
   import SessionOpenMenu from "./SessionOpenMenu.svelte";
   import SessionSignalPanels from "./SessionSignalPanels.svelte";
   import SessionUsageStats from "./SessionUsageStats.svelte";
+  import CheckoutLabel from "../shared/CheckoutLabel.svelte";
+  import { sessionCheckout } from "../../utils/checkout.js";
 
   import { inSessionSearch } from "../../stores/inSessionSearch.svelte.js";
   import { messages as messagesStore } from "../../stores/messages.svelte.js";
@@ -104,6 +106,7 @@
   const gradeStyle = $derived(
     getGradeStyle(session?.health_grade),
   );
+  const checkout = $derived(session ? sessionCheckout(session) : null);
 
   let copiedLinkId = $state("");
   let copiedLinkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -472,6 +475,14 @@
             >{m.session_breadcrumb_antigravity_decode_confidence_low()}</span>
           {/if}
         </span>
+        <!-- Where it ran: the repository, then the recorded branch and the
+             worktree derived from the folder path. -->
+        {#if checkout && (checkout.branch || checkout.detached || checkout.worktree)}
+          <span class="meta-group meta-checkout">
+            <span class="session-repo" title={checkout.folder || session.project}>{session.project}</span>
+            <CheckoutLabel {checkout} />
+          </span>
+        {/if}
         {#if session.started_at}
           <span class="meta-group meta-time">
             <span class="session-time">
@@ -805,6 +816,17 @@
 
   .session-time {
     flex-shrink: 0;
+  }
+
+  .meta-checkout {
+    font-size: 12px;
+    flex-shrink: 1;
+  }
+
+  .session-repo {
+    color: var(--text-muted);
+    padding: 0 4px;
+    white-space: nowrap;
   }
 
   /* The grade keeps its ink so the chip still signals health. */

@@ -9,6 +9,7 @@
   "plugin.inlang.messageFormat": {
     "pathPattern": [
       "./messages/attention/{locale}.json",
+      "./messages/checkout/{locale}.json",
       "./messages/find/{locale}.json",
       "./messages/vikunja/{locale}.json",
       "./messages/{locale}.json"

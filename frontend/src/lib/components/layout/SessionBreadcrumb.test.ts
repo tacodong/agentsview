@@ -2459,6 +2459,37 @@ describe("SessionBreadcrumb", () => {
       unmount(component);
     });
 
+    it("names the repository, branch, and worktree the session ran in after its identity", async () => {
+      const component = mount(SessionBreadcrumb, {
+        target: document.body,
+        props: {
+          session: makeSession("claude", {
+            health_grade: undefined,
+            project: "web",
+            cwd: "/r/web/.claude/worktrees/brave-otter",
+            git_branch: "codex/monitor-core",
+          }),
+          onBack: () => {},
+        },
+      });
+      await tick();
+
+      const groups = Array.from(document.querySelectorAll(".breadcrumb-meta .meta-group"));
+      expect(groups.map((group) => group.classList[1])).toEqual([
+        "meta-identity",
+        "meta-checkout",
+        "meta-time",
+        "meta-ref",
+      ]);
+      const where = groups[1]!;
+      expect(where.querySelector(".session-repo")?.textContent).toBe("web");
+      expect(
+        Array.from(where.querySelectorAll(".checkout-text")).map((el) => el.textContent),
+      ).toEqual(["codex/monitor-core", "brave-otter"]);
+
+      unmount(component);
+    });
+
     it("renders no cost badge when the session has no priced cost", async () => {
       sessionsService.getApiV1SessionsByIdUsage.mockResolvedValue(
         makeUsage({ has_cost: false, cost: testMoney(0) }),

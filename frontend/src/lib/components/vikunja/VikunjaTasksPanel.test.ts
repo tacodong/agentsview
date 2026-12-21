@@ -59,12 +59,12 @@ function taskTexts(): string[] {
 
 describe("VikunjaTasksPanel", () => {
   let component: ReturnType<typeof mount> | undefined;
-  let onLabelsChanged: ReturnType<typeof vi.fn>;
+  let onLabelsChanged: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(() => {
     vi.clearAllMocks();
     setLocale("en");
-    onLabelsChanged = vi.fn();
+    onLabelsChanged = vi.fn<() => void>();
   });
 
   afterEach(async () => {

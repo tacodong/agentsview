@@ -33,6 +33,7 @@ export { default as FileDownIcon } from "@lucide/svelte/icons/file-down";
 export { default as FileIcon } from "@lucide/svelte/icons/file";
 export { default as FileTextIcon } from "@lucide/svelte/icons/file-text";
 export { default as FileXIcon } from "@lucide/svelte/icons/file-x";
+export { default as FolderGit2Icon } from "@lucide/svelte/icons/folder-git-2";
 export { default as FolderIcon } from "@lucide/svelte/icons/folder";
 export { default as FunnelIcon } from "@lucide/svelte/icons/funnel";
 export { default as GitBranchIcon } from "@lucide/svelte/icons/git-branch";

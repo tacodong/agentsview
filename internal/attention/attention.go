@@ -85,7 +85,7 @@ const (
 	SignalAskUserQuestion  = "ask_user_question"  // Claude Code AskUserQuestion call with no answer
 	SignalRequestUserInput = "request_user_input" // Codex request_user_input_async call in the last turn
 	SignalAPIError         = "api_error"          // Claude Code isApiErrorMessage notice
-	SignalTurnComplete     = "turn_complete"      // Claude end_turn or Codex task_complete
+	SignalTurnComplete     = "turn_complete"      // Claude end_turn, Codex task_complete, or a finished Antigravity reply
 	SignalToolCallPending  = "tool_call_pending"  // a tool call or turn never finished
 	SignalTruncated        = "truncated"          // the transcript ends mid-record
 	SignalToolResultLast   = "tool_result_last"   // the last record is a tool result with no reply

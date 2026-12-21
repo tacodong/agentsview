@@ -45,5 +45,8 @@
   "attention_signal_turn_complete": "에이전트가 턴을 마침",
   "attention_signal_tool_call_pending": "끝나지 않은 도구 호출 또는 턴, 현재 조용함",
   "attention_signal_truncated": "기록이 중간에 끊김, 현재 조용함",
-  "attention_signal_tool_result_last": "마지막 기록이 도구 결과임, 현재 조용함"
+  "attention_signal_tool_result_last": "마지막 기록이 도구 결과임, 현재 조용함",
+  "attention_group_by": "그룹 기준",
+  "attention_group_status": "상태",
+  "attention_group_repository": "저장소"
 }

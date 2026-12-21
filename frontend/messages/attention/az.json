@@ -45,5 +45,8 @@
   "attention_signal_turn_complete": "agent növbəsini bitirib",
   "attention_signal_tool_call_pending": "bitməmiş alət çağırışı və ya növbə, indi sakit",
   "attention_signal_truncated": "qeyd yarımçıq bitir, indi sakit",
-  "attention_signal_tool_result_last": "son qeyd alət nəticəsidir, indi sakit"
+  "attention_signal_tool_result_last": "son qeyd alət nəticəsidir, indi sakit",
+  "attention_group_by": "Qruplaşdır",
+  "attention_group_status": "Vəziyyət",
+  "attention_group_repository": "Repozitoriya"
 }
