@@ -166,6 +166,12 @@ func serveFleet(ctx context.Context, cfg config.Config, out io.Writer) error {
 		})
 	}
 	database, err := db.OpenReadOnly(ctx, cfg.DBPath)
+	if db.IsSchemaUpgradeRequired(err) {
+		// The collector sent a newer agentsview than the one that writes
+		// this archive, and a read-only open cannot migrate it.
+		return &ServeError{Code: CodeUnsupported, Message: "this machine's archive was " +
+			"written by an older agentsview; upgrade it here to the hub's release"}
+	}
 	if err != nil {
 		return fmt.Errorf("open archive: %w", err)
 	}

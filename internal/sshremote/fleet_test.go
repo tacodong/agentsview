@@ -2,6 +2,8 @@ package sshremote
 
 import (
 	"bytes"
+	"database/sql"
+	"errors"
 	"encoding/json/v2"
 	"path/filepath"
 	"testing"
@@ -59,4 +61,28 @@ func TestServeFleetWithoutADatabase(t *testing.T) {
 	require.NoError(t, json.Unmarshal(decodeServeResponse(t, &out), &snap))
 	assert.Empty(t, snap.Sessions)
 	assert.NoFileExists(t, cfg.DBPath)
+}
+
+// A collector that sends a newer agentsview than the one writing this
+// archive gets a clear upgrade message instead of a schema detail.
+func TestServeFleetOlderArchive(t *testing.T) {
+	cfg, _ := serveTestConfig(t)
+	cfg.DBPath = filepath.Join(t.TempDir(), "sessions.db")
+	require.NoError(t, dbtest.OpenTestDBAt(t, cfg.DBPath).Close())
+	// Simulate an archive written before a sessions column existed.
+	conn, err := sql.Open("sqlite3", cfg.DBPath)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+	_, err = conn.ExecContext(t.Context(), `ALTER TABLE sessions DROP COLUMN grok_legacy_turns`)
+	require.NoError(t, err)
+	require.NoError(t, conn.Close())
+	var out bytes.Buffer
+
+	err = Serve(t.Context(), OpFleet, cfg,
+		encodeServeRequest(t, serveRequest{ProtocolVersion: remotesync.ProtocolVersion}), &out)
+
+	serveErr, ok := errors.AsType[*ServeError](err)
+	require.True(t, ok, "error %v is not a ServeError", err)
+	assert.Equal(t, CodeUnsupported, serveErr.Code)
+	assert.Contains(t, serveErr.Message, "upgrade it here")
 }
