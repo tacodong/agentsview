@@ -29,6 +29,9 @@
   import { ChevronRightIcon, FolderGit2Icon, GitPullRequestIcon, XIcon } from "../../icons.js";
   import { sessionCheckout } from "../../utils/checkout.js";
   import { displayPRLinks } from "../../utils/prLinks.js";
+  import VikunjaTasksPanel from "../vikunja/VikunjaTasksPanel.svelte";
+  import { vikunjaLinks } from "../../stores/vikunjaLinks.svelte.js";
+  import { sessions } from "../../stores/sessions.svelte.js";
   import { LatestRead } from "../../utils/latest-read.js";
   import type { Session } from "../../api/types/core.js";
 
@@ -44,6 +47,14 @@
   let prLinks = $derived(displayPRLinks(session?.pr_links));
   let checkout = $derived(session ? sessionCheckout(session) : null);
   let labels = $derived(session?.labels ?? []);
+  // Without a configured Vikunja, the task row appears only once a link exists.
+  let showVikunja = $derived(
+    vikunjaLinks.get(sessionId).length > 0 || vikunjaLinks.baseUrl !== "",
+  );
+
+  $effect(() => {
+    void vikunjaLinks.load([sessionId]);
+  });
 
   $effect(() => {
     void sessionTiming.load(sessionId);
@@ -432,6 +443,19 @@
                     </li>
                   {/each}
                 </ul>
+              </div>
+            </div>
+          {/if}
+          {#if showVikunja}
+            <div class="context-row">
+              <div class="context-text">
+                <div class="context-label">
+                  {m.vikunja_tasks()}
+                </div>
+                <VikunjaTasksPanel
+                  {sessionId}
+                  onLabelsChanged={() => void sessions.refreshActiveSession()}
+                />
               </div>
             </div>
           {/if}

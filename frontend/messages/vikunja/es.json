@@ -1,0 +1,23 @@
+{
+  "vikunja_tasks": "Tareas de Vikunja",
+  "vikunja_open_task": "Abrir la tarea #{id} en Vikunja",
+  "vikunja_open_task_titled": "Abrir «{title}» (#{id}) en Vikunja",
+  "vikunja_task_done": "hecha",
+  "vikunja_source_agent": "El agente cambió esta tarea a través de Vikunja",
+  "vikunja_source_manual": "Vinculada a mano",
+  "vikunja_link_task": "Vincular tarea",
+  "vikunja_link_placeholder": "Número o URL de la tarea",
+  "vikunja_link_submit": "Vincular",
+  "vikunja_link_cancel": "Cancelar",
+  "vikunja_link_invalid": "Introduce un número de tarea, #número o una URL de tarea",
+  "vikunja_link_failed": "No se pudo cambiar el vínculo: {error}",
+  "vikunja_unlink": "Quitar el vínculo manual a la tarea #{id}",
+  "vikunja_show_sessions": "Sesiones de esta tarea",
+  "vikunja_hide_sessions": "Ocultar sesiones",
+  "vikunja_sessions_loading": "Cargando sesiones...",
+  "vikunja_sessions_failed": "No se pudieron cargar las sesiones: {error}",
+  "vikunja_sessions_truncated": "Solo se muestran las sesiones más recientes",
+  "vikunja_this_session": "esta sesión",
+  "vikunja_untitled_session": "Sesión sin título",
+  "vikunja_links_failed": "No se pudieron cargar los vínculos de tareas de Vikunja: {error}"
+}

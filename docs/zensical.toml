@@ -21,6 +21,7 @@ nav = [
   {"Browsing & Search" = [
     {"Recent Edits" = "recent-edits.md"},
     {"Needs Attention" = "needs-attention.md"},
+    {"Vikunja Task Links" = "vikunja-task-links.md"},
     {"Fleet" = "fleet.md"},
     {"Semantic Search" = "semantic-search.md"},
     {"Semantic Search Internals" = "semantic-search-internals.md"},

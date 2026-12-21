@@ -12,6 +12,7 @@
       "./messages/checkout/{locale}.json",
       "./messages/fleet/{locale}.json",
       "./messages/find/{locale}.json",
+      "./messages/vikunja/{locale}.json",
       "./messages/{locale}.json"
     ]
   }
