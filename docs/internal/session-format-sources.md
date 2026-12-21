@@ -852,6 +852,22 @@ fixtures retain this field; missing identities remain source-local.
     transcript with no line of its own keeps the first-`sessionId` link.
     `TestClaudeResumeCopyTrimsAndLinksNearestParent` covers this.
 
+- **Attention signals (observed 2026-12-21):** On the `<synthetic>` assistant
+  notice Claude Code writes in place of a failed reply, it also writes
+  `isApiErrorMessage: true` and an `error` kind; `rate_limit`, `server_error`,
+  `authentication_failed`, and `unknown` were seen in recent local
+  transcripts. Its other `<synthetic>` replies, such as
+  `No response requested.`, carry no flag. The parser stores flagged notices
+  with `source_subtype` `api_error` (`claudeEntrySubtype` in
+  `internal/parser/claude.go`), and Needs Attention reports a session whose
+  last record is one as a confirmed error. Sessions stored before this change
+  keep an empty subtype until a full reparse. An open permission prompt writes
+  nothing: the transcript ends on the unanswered `tool_use`, as it does while
+  a tool runs, so Needs Attention can only infer it from silence. An
+  `AskUserQuestion` `tool_use` with no `tool_result` is the agent's own
+  question, read from `questions[0].question`, and counts as confirmed.
+  `TestClaudeAPIErrorSubtype` and `TestClassify` cover these cases.
+
 ## OpenClaude (`openclaude`)
 
 - **Format:** OpenClaude JSONL with Claude-compatible message content and usage
@@ -2038,6 +2054,17 @@ fixtures retain this field; missing identities remain source-local.
   HTTP regression `TestHostedResumeUsesCapturedProviderIdentity` checks
   commands for both base and variant URLs. This is an Agentsview integration
   check; the producer format is unchanged.
+
+- **Attention signals (observed 2026-12-21):** Recent local Codex Desktop
+  rollouts persist `task_started`, `task_complete`, and `turn_aborted`
+  (`reason: "interrupted"`) event messages but no approval-request or error
+  event, so a turn waiting for approval looks like any unfinished turn and
+  Needs Attention infers it from silence. Codex Desktop records a question to
+  the user as a `request_user_input_async` `function_call` whose arguments
+  hold `questions[].title` and `options`; its output is `{"accepted":true}` at
+  once and the turn then completes. Needs Attention therefore counts a
+  `request_user_input_async` call after the last prompt of a completed turn
+  as a confirmed question. `TestClassify` covers both cases.
 
 ## TraeX (`traex`)
 

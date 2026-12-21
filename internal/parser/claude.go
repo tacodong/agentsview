@@ -763,7 +763,7 @@ type claudeCompactField struct {
 // claudeCompactEntry holds the fields compactClaudeEntry keeps from one line:
 // some top-level fields, and some fields of four nested objects.
 type claudeCompactEntry struct {
-	top           [11]claudeCompactField
+	top           [12]claudeCompactField
 	snapshot      [1]claudeCompactField
 	message       [5]claudeCompactField
 	toolUseResult [3]claudeCompactField
@@ -787,6 +787,7 @@ func newClaudeCompactEntry() claudeCompactEntry {
 			{name: "turnOrigin"},
 			{name: "effort"},
 			{name: "planContent"},
+			{name: "isApiErrorMessage"},
 		},
 		snapshot: [...]claudeCompactField{{name: "timestamp"}},
 		message: [...]claudeCompactField{
@@ -1457,6 +1458,16 @@ func claudeSessionIdentityUpdate(line string, stored claudeStoredIdentity) bool 
 		strings.TrimSpace(gjson.Get(line, "sessionKind").Str) != ""
 }
 
+// claudeEntrySubtype tags the records Claude Code writes itself that the
+// archive keeps as ordinary messages: an API-error notice in place of a model
+// reply, and an accepted plan.
+func claudeEntrySubtype(e dagEntry) string {
+	if e.entryType == "assistant" && gjson.Get(e.line, "isApiErrorMessage").Bool() {
+		return SourceSubtypeAPIError
+	}
+	return claudeAcceptedPlanSubtype(e)
+}
+
 // claudeAcceptedPlanSubtype tags the prompt Claude Code writes when a person
 // accepts a plan with the context cleared, which it marks with planContent.
 func claudeAcceptedPlanSubtype(e dagEntry) string {
@@ -1817,7 +1828,7 @@ func extractMessagesFrom(
 			ToolCalls:          tcs,
 			ToolResults:        trs,
 			SourceType:         e.entryType,
-			SourceSubtype:      claudeAcceptedPlanSubtype(e),
+			SourceSubtype:      claudeEntrySubtype(e),
 			SourceUUID:         e.uuid,
 			SourceParentUUID:   e.parentUuid,
 			IsSidechain:        gjson.Get(e.line, "isSidechain").Bool(),
@@ -3334,7 +3345,7 @@ func extractMessagesContext(
 			ToolCalls:          tcs,
 			ToolResults:        trs,
 			SourceType:         e.entryType,
-			SourceSubtype:      claudeAcceptedPlanSubtype(e),
+			SourceSubtype:      claudeEntrySubtype(e),
 			SourceUUID:         e.uuid,
 			SourceParentUUID:   e.parentUuid,
 			IsSidechain:        gjson.Get(e.line, "isSidechain").Bool(),

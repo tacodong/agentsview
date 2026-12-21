@@ -40,6 +40,7 @@ export { default as GitPullRequestIcon } from "@lucide/svelte/icons/git-pull-req
 export { default as GlobeIcon } from "@lucide/svelte/icons/globe";
 export { default as Grid2x2Icon } from "@lucide/svelte/icons/grid-2x2";
 export { default as ImageIcon } from "@lucide/svelte/icons/image";
+export { default as InboxIcon } from "@lucide/svelte/icons/inbox";
 export { default as InfoIcon } from "@lucide/svelte/icons/info";
 export { default as LanguagesIcon } from "@lucide/svelte/icons/languages";
 export { default as LayoutGridIcon } from "@lucide/svelte/icons/layout-grid";

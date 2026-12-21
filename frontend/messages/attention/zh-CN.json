@@ -1,0 +1,49 @@
+{
+  "nav_attention": "待处理",
+  "attention_title": "待处理",
+  "attention_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "最近 {countLabel} 小时内活跃、可能需要你处理的会话。“已确认”来自代理写下的记录；“推断”仅依据沉默时长。",
+        "countPlural=other": "最近 {countLabel} 小时内活跃、可能需要你处理的会话。“已确认”来自代理写下的记录；“推断”仅依据沉默时长。"
+      }
+    }
+  ],
+  "attention_loading": "正在加载待处理的会话...",
+  "attention_empty": "目前没有需要你处理的会话",
+  "attention_empty_desc": "向你提问、因错误停止、在回合中途沉默或完成回合的会话会显示在这里。",
+  "attention_refresh": "刷新",
+  "attention_show_reviewed": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "显示 {countLabel} 个已查看",
+        "countPlural=other": "显示 {countLabel} 个已查看"
+      }
+    }
+  ],
+  "attention_mark_reviewed": "标记为已查看",
+  "attention_mark_reviewed_label": "标记为已查看：{title}",
+  "attention_reviewed": "已查看",
+  "attention_truncated": "活跃会话超过单次检查的上限，最旧的会话已跳过。",
+  "attention_untitled": "未命名会话",
+  "attention_last_activity": "{time}活跃",
+  "attention_pending_tools": "等待 {tools}",
+  "attention_kind_question": "向你提问",
+  "attention_kind_error": "因错误停止",
+  "attention_kind_pending": "可能在等待批准",
+  "attention_kind_stalled": "回合中途停滞",
+  "attention_kind_finished": "已完成回合",
+  "attention_evidence_confirmed": "已确认",
+  "attention_evidence_inferred": "推断",
+  "attention_signal_ask_user_question": "AskUserQuestion 尚未回答",
+  "attention_signal_request_user_input": "最后一个回合中有 request_user_input",
+  "attention_signal_api_error": "记录了 API 错误",
+  "attention_signal_turn_complete": "代理已结束回合",
+  "attention_signal_tool_call_pending": "工具调用或回合未完成，目前沉默",
+  "attention_signal_truncated": "记录在中途截断，目前沉默",
+  "attention_signal_tool_result_last": "最后一条记录是工具结果，目前沉默"
+}
