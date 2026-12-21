@@ -3353,12 +3353,13 @@ type SessionUsage struct {
 }
 
 type SessionUsageBreakdownEntry struct {
-	Ordinal        int    `json:"ordinal"`
-	MessageOrdinal *int   `json:"message_ordinal,omitempty"`
-	Source         string `json:"source"`
-	Label          string `json:"label"`
-	Timestamp      string `json:"timestamp"`
-	Model          string `json:"model"`
+	CodexContext   *parser.CodexContext `json:"codex_context,omitempty"`
+	Ordinal        int                  `json:"ordinal"`
+	MessageOrdinal *int                 `json:"message_ordinal,omitempty"`
+	Source         string               `json:"source"`
+	Label          string               `json:"label"`
+	Timestamp      string               `json:"timestamp"`
+	Model          string               `json:"model"`
 	// SubagentSessionID names the subagent descendant session this row
 	// came from. Empty (and omitted) for the queried session's own rows,
 	// so `source` keeps its existing meaning.
@@ -3510,6 +3511,14 @@ func sessionUsageBreakdownEntryWithWebSearchRequests(
 		WebSearchRequests:        webSearches,
 		Cost:                     cost,
 		HasCost:                  priced,
+	}
+	if r.agent == string(parser.AgentCodex) && strings.Contains(r.tokenJSON, `"codex_context"`) {
+		var data struct {
+			Context *parser.CodexContext `json:"codex_context"`
+		}
+		if json.Unmarshal([]byte(r.tokenJSON), &data) == nil {
+			entry.CodexContext = data.Context
+		}
 	}
 	if r.messageOrdinal.Valid {
 		messageOrdinal := int(r.messageOrdinal.Int64)

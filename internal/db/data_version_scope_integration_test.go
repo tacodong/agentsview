@@ -909,6 +909,17 @@ func TestCodexTranscriptFidelityUpgradeReparsesInPlace(t *testing.T) {
 	assert.ElementsMatch(t,
 		[]parser.AgentType{parser.AgentCodex, parser.AgentTraeX, parser.AgentAugureCode, parser.AgentInterpreter, parser.AgentCodexCloud},
 		scope)
+	checkCodexTranscriptUpgrade(t, scope)
+}
+
+func TestCodexContextUpgradeReparsesInPlace(t *testing.T) {
+	scope := db.ScopedDataVersionProviders(234, 235)
+	require.Equal(t, []parser.AgentType{parser.AgentCodex}, scope)
+	checkCodexTranscriptUpgrade(t, scope)
+}
+
+func checkCodexTranscriptUpgrade(t *testing.T, scope []parser.AgentType) {
+	t.Helper()
 	version := db.CurrentDataVersion()
 	t.Cleanup(db.InstallDataVersionScopesForTest(map[int][]parser.AgentType{version: scope}))
 	ctx := t.Context()
@@ -974,6 +985,11 @@ func TestCodexTranscriptFidelityUpgradeReparsesInPlace(t *testing.T) {
 	}
 	assert.Equal(t, "Reading the parser.", thinking)
 	assert.Equal(t, "Summary of earlier work.", boundary)
+	usage, err := database.GetSessionUsage(ctx, sessionID, true)
+	require.NoError(t, err)
+	require.Len(t, usage.Breakdown, 2)
+	require.NotNil(t, usage.Breakdown[1].CodexContext)
+	assert.Positive(t, usage.Breakdown[1].CodexContext.Calls)
 	assert.Equal(t, 100, outputs)
 	assert.Equal(t, version, database.GetSessionDataVersion(ctx, sessionID))
 }

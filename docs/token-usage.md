@@ -23,6 +23,25 @@ on AI coding yesterday?", across multiple coding agents from a single archive.
     counts. If you run into a bug or want to request a feature,
     [open an issue](https://github.com/kenn-io/agentsview/issues).
 
+## Inspect Codex context
+
+Open **Context Inspector** in a Codex session header. Select a request to see
+its measured input, reported window and free space at request time. The newest
+entry appears first. After a compaction, the new size stays unknown until
+another request reports usage. These snapshots cannot show unsent edits.
+
+Cached reads and uncached input (including cache writes) together make up the
+input. Output appears separately. Expand a group to see estimates based on
+one token per four UTF-8 bytes, rounded up per category. Deferred tools count
+only the recorded listing. Hidden content, images, pruning and tokenization
+limit accuracy. Unattributed input is the remainder. If estimates exceed
+measured input, the bar shows only the measurement.
+
+Codex can omit the compaction threshold. Enter a limit in the inspector to
+preview the buffer and remaining space for that window. The preview never
+changes settings. Older archives and mirrors can lack category evidence.
+Missing values appear as unavailable.
+
 ## Agent coverage
 
 !!! note

@@ -43,7 +43,7 @@ func TestHandleSessionUsage_PricedSession(t *testing.T) {
 			m.TokenUsage = jsontext.Value(
 				`{"input_tokens":1000,"output_tokens":500,` +
 					`"cache_creation_input_tokens":200,` +
-					`"cache_read_input_tokens":300}`,
+					`"cache_read_input_tokens":300,"codex_context":{"results":420,"window":32000}}`,
 			)
 		})
 
@@ -80,6 +80,7 @@ func TestHandleSessionUsage_PricedSession(t *testing.T) {
 	assert.InDelta(t, float64(1), got["breakdown_count"], 0, "breakdown_count")
 	assert.Equal(t, []any{
 		map[string]any{
+			"codex_context":               map[string]any{"results": float64(420), "window": float64(32000)},
 			"ordinal":                     float64(1),
 			"message_ordinal":             float64(1),
 			"source":                      "message",

@@ -157,8 +157,8 @@ func TestCodexFidelityAppendMatchesFullParse(t *testing.T) {
 		{Role: "assistant", Content: "checking", Usage: `{"cache_read_input_tokens":400,"input_tokens":600,"output_tokens":50}`},
 		{Role: "assistant", Usage: `{"cache_read_input_tokens":900,"input_tokens":200,"output_tokens":20}`, System: true},
 		{Role: "assistant", Content: summary, Boundary: true, System: true},
-		{Role: "assistant", Usage: `{"cache_read_input_tokens":1000,"input_tokens":200,"output_tokens":30}`, System: true},
-		{Role: "assistant", Content: "[Thinking]\nDone; nothing else.\n[/Thinking]", Thinking: true, Usage: `{"cache_read_input_tokens":1100,"input_tokens":200,"output_tokens":40}`},
+		{Role: "assistant", Usage: `{"cache_read_input_tokens":1000,"codex_context":{"summary":82},"input_tokens":200,"output_tokens":30}`, System: true},
+		{Role: "assistant", Content: "[Thinking]\nDone; nothing else.\n[/Thinking]", Thinking: true, Usage: `{"cache_read_input_tokens":1100,"codex_context":{"summary":82},"input_tokens":200,"output_tokens":40}`},
 		{Role: "assistant", Boundary: true, System: true},
 		{Role: "user", Content: "thanks"},
 	}

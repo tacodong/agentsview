@@ -729,20 +729,21 @@ type sessionUsageInput struct {
 }
 
 type sessionUsageBreakdownResponse struct {
-	Ordinal                  int         `json:"ordinal"`
-	MessageOrdinal           *int        `json:"message_ordinal,omitempty"`
-	Source                   string      `json:"source"`
-	Label                    string      `json:"label"`
-	Timestamp                string      `json:"timestamp"`
-	Model                    string      `json:"model"`
-	SubagentSessionID        string      `json:"subagent_session_id,omitempty"`
-	InputTokens              int         `json:"input_tokens"`
-	OutputTokens             int         `json:"output_tokens"`
-	CacheCreationInputTokens int         `json:"cache_creation_input_tokens"`
-	CacheReadInputTokens     int         `json:"cache_read_input_tokens"`
-	WebSearchRequests        int         `json:"web_search_requests,omitzero"`
-	Cost                     money.Money `json:"cost"`
-	HasCost                  bool        `json:"has_cost"`
+	CodexContext             *parser.CodexContext `json:"codex_context,omitempty"`
+	Ordinal                  int                  `json:"ordinal"`
+	MessageOrdinal           *int                 `json:"message_ordinal,omitempty"`
+	Source                   string               `json:"source"`
+	Label                    string               `json:"label"`
+	Timestamp                string               `json:"timestamp"`
+	Model                    string               `json:"model"`
+	SubagentSessionID        string               `json:"subagent_session_id,omitempty"`
+	InputTokens              int                  `json:"input_tokens"`
+	OutputTokens             int                  `json:"output_tokens"`
+	CacheCreationInputTokens int                  `json:"cache_creation_input_tokens"`
+	CacheReadInputTokens     int                  `json:"cache_read_input_tokens"`
+	WebSearchRequests        int                  `json:"web_search_requests,omitzero"`
+	Cost                     money.Money          `json:"cost"`
+	HasCost                  bool                 `json:"has_cost"`
 	// RecordedCost is the cost the agent recorded for this row, when it
 	// recorded one; RecordedCostPriced reports that it priced the row
 	// because the catalog has no rate for the model.
@@ -777,6 +778,7 @@ func newSessionUsageHumaResponse(usage *db.SessionUsage) sessionUsageResponse {
 	breakdown := make([]sessionUsageBreakdownResponse, 0, len(usage.Breakdown))
 	for _, entry := range usage.Breakdown {
 		breakdown = append(breakdown, sessionUsageBreakdownResponse{
+			CodexContext:             entry.CodexContext,
 			Ordinal:                  entry.Ordinal,
 			MessageOrdinal:           entry.MessageOrdinal,
 			Source:                   entry.Source,

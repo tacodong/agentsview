@@ -34475,6 +34475,25 @@ type ModelTotal = service.ModelTotal
 
 type MoneyMoney = money.Money
 
+type ParserCodexContext struct {
+	Agents        *int64 `json:"agents,omitempty"`
+	Calls         *int64 `json:"calls,omitempty"`
+	Deferred      *int64 `json:"deferred,omitempty"`
+	Instructions  *int64 `json:"instructions,omitempty"`
+	Mcp           *int64 `json:"mcp,omitempty"`
+	Memory        *int64 `json:"memory,omitempty"`
+	Messages      *int64 `json:"messages,omitempty"`
+	MissingCache  *bool  `json:"missing_cache,omitempty"`
+	MissingInput  *bool  `json:"missing_input,omitempty"`
+	MissingOutput *bool  `json:"missing_output,omitempty"`
+	Project       *int64 `json:"project,omitempty"`
+	Results       *int64 `json:"results,omitempty"`
+	Skills        *int64 `json:"skills,omitempty"`
+	Summary       *int64 `json:"summary,omitempty"`
+	Tools         *int64 `json:"tools,omitempty"`
+	Window        *int64 `json:"window,omitempty"`
+}
+
 type ParserPRLink struct {
 	Host       string `json:"host" validate:"required"`
 	Number     int64  `json:"number"`

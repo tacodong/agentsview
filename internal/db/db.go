@@ -811,9 +811,10 @@ CREATE INDEX IF NOT EXISTS idx_provider_freshness_updated_at
 // Re-parse Pi-family sources whose transcripts hold a usage entry in place;
 // source and session identities are unchanged.)
 // (231: separate Copilot CLI subagent transcripts and usage.)
+// (235: save numeric context evidence with Codex usage rows in place.)
 const (
 	codexUsageClassificationDataVersion = 204
-	dataVersion                         = 234
+	dataVersion                         = 235
 )
 
 const archiveOnlyVersionBase = 1 << 20

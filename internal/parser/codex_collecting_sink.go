@@ -220,7 +220,7 @@ func (s *CodexCollectingSink) SetCallSubagentSessionID(
 // response that produced only reasoning keeps its usage on that row.
 // Incremental sync supplies candidates from the committed prefix.
 func (s *CodexCollectingSink) ApplyTokenUsageToLastAssistant(
-	raw string,
+	raw string, evidence CodexContext,
 ) (bool, bool) {
 	newerResponse := false
 	for i := len(s.messages) - 1; i >= 0; i-- {
@@ -232,7 +232,7 @@ func (s *CodexCollectingSink) ApplyTokenUsageToLastAssistant(
 			continue
 		}
 		if msg.TokenUsage == nil && (!newerResponse || !codexReasoningOnly(msg)) {
-			applyCodexTokenUsage(msg, raw)
+			applyCodexTokenUsage(msg, raw, evidence)
 			return true, true
 		}
 		newerResponse = true
@@ -302,7 +302,7 @@ func hasEquivalentCallResultEvent(
 //	output_tokens            -> output_tokens
 //	cached_input_tokens      -> cache_read_input_tokens
 //	cache_write_input_tokens -> cache_creation_input_tokens (omitted when 0)
-func applyCodexTokenUsage(msg *ParsedMessage, raw string) {
+func applyCodexTokenUsage(msg *ParsedMessage, raw string, evidence CodexContext) {
 	usage := gjson.Parse(raw)
 	totalInput := int(usage.Get("input_tokens").Int())
 	cached := int(usage.Get("cached_input_tokens").Int())
@@ -312,10 +312,13 @@ func applyCodexTokenUsage(msg *ParsedMessage, raw string) {
 	cacheWrite := min(max(int(usage.Get("cache_write_input_tokens").Int()), 0), uncached)
 	uncached -= cacheWrite
 
-	normalized := map[string]int{
+	normalized := map[string]any{
 		"input_tokens":            uncached,
 		"output_tokens":           output,
 		"cache_read_input_tokens": cached,
+	}
+	if evidence != (CodexContext{}) {
+		normalized["codex_context"] = evidence
 	}
 	// reasoning_output_tokens is a subset of output_tokens, not additional
 	// billable output. Preserve it for usage detail when present.

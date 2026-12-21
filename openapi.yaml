@@ -6486,6 +6486,55 @@ components:
       required:
         - ordinals
       type: object
+    ParserCodexContext:
+      additionalProperties: false
+      properties:
+        agents:
+          format: int64
+          type: integer
+        calls:
+          format: int64
+          type: integer
+        deferred:
+          format: int64
+          type: integer
+        instructions:
+          format: int64
+          type: integer
+        mcp:
+          format: int64
+          type: integer
+        memory:
+          format: int64
+          type: integer
+        messages:
+          format: int64
+          type: integer
+        missing_cache:
+          type: boolean
+        missing_input:
+          type: boolean
+        missing_output:
+          type: boolean
+        project:
+          format: int64
+          type: integer
+        results:
+          format: int64
+          type: integer
+        skills:
+          format: int64
+          type: integer
+        summary:
+          format: int64
+          type: integer
+        tools:
+          format: int64
+          type: integer
+        window:
+          format: int64
+          type: integer
+      type: object
     ParserPRLink:
       additionalProperties: false
       properties:
@@ -8992,6 +9041,8 @@ components:
         cache_read_input_tokens:
           format: int64
           type: integer
+        codex_context:
+          $ref: "#/components/schemas/ParserCodexContext"
         cost:
           $ref: "#/components/schemas/MoneyMoney"
         has_cost:
