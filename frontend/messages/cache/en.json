@@ -1,0 +1,16 @@
+{
+  "cache_use_trigger": "Cache {rate}",
+  "cache_use_not_available": "n/a",
+  "cache_use_title": "Prompt cache hit rate",
+  "cache_use_scope": "Share of prompt input read from cache in this session.",
+  "cache_use_scope_with_subagents": "Share of prompt input read from cache in this session and its subagents.",
+  "cache_use_no_data": "The provider recorded no cache data.",
+  "cache_use_col_rate": "Hit rate",
+  "cache_use_col_uncached": "Uncached",
+  "cache_use_col_written": "Written",
+  "cache_use_col_read": "Read",
+  "cache_use_all_models": "All models",
+  "cache_use_steps_left_out": "Steps left out because they recorded no cache data: {missing} of {total}",
+  "cache_use_step_rate": "{rate} cached",
+  "cache_use_step_split": "uncached {uncached}, cache write {write}, cache read {read}"
+}

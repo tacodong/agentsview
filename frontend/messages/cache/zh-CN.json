@@ -1,0 +1,16 @@
+{
+  "cache_use_trigger": "缓存 {rate}",
+  "cache_use_not_available": "无数据",
+  "cache_use_title": "提示缓存命中率",
+  "cache_use_scope": "本会话中从缓存读取的提示输入占比。",
+  "cache_use_scope_with_subagents": "本会话及其子代理中从缓存读取的提示输入占比。",
+  "cache_use_no_data": "提供商未记录缓存数据。",
+  "cache_use_col_rate": "命中率",
+  "cache_use_col_uncached": "未缓存",
+  "cache_use_col_written": "写入",
+  "cache_use_col_read": "读取",
+  "cache_use_all_models": "所有模型",
+  "cache_use_steps_left_out": "因未记录缓存数据而未计入的步骤：{missing}/{total}",
+  "cache_use_step_rate": "{rate} 来自缓存",
+  "cache_use_step_split": "未缓存 {uncached}，缓存写入 {write}，缓存读取 {read}"
+}

@@ -4,8 +4,10 @@
   import { m } from "../../i18n/index.js";
   import { modelAliases } from "../../stores/modelAliases.svelte.js";
   import { router } from "../../stores/router.svelte.js";
+  import { formatHitRate } from "../../utils/cacheUse.js";
   import { formatCost, formatCount } from "../../utils/format.js";
   import { keepInsidePane } from "./breadcrumbLayout.js";
+  import type { CacheUseTotals } from "../../api/cacheUse.js";
   import type { SessionUsage, SessionUsageBreakdownEntry } from "./sessionUsage.svelte.js";
 
   // The usage figures in the session header: the per-step breakdown, token
@@ -31,12 +33,32 @@
       `${formatBreakdownContext(entry)} ctx`,
       `${formatCount(Math.max(0, entry.output_tokens))} out`,
     ];
+    if (entry.cache_hit_rate !== undefined) {
+      parts.push(
+        m.cache_use_step_split({
+          uncached: formatCount(entry.input_tokens),
+          write: formatCount(entry.cache_creation_input_tokens),
+          read: formatCount(entry.cache_read_input_tokens),
+        }),
+      );
+    }
     if (entry.has_cost) {
       parts.push(formatCost(entry.cost));
     }
     return parts.filter(Boolean).join(" · ");
   }
 </script>
+
+{#snippet cacheUseRow(label: string, totals: CacheUseTotals)}
+  {@const known = totals.hit_rate !== undefined}
+  <tr>
+    <td class="cache-use-model">{label}</td>
+    <td class="plan-usage-num">{formatHitRate(totals.hit_rate)}</td>
+    <td class="plan-usage-num">{known ? formatCount(totals.uncached_input_tokens) : "—"}</td>
+    <td class="plan-usage-num">{known ? formatCount(totals.cache_write_tokens) : "—"}</td>
+    <td class="plan-usage-num">{known ? formatCount(totals.cache_read_tokens) : "—"}</td>
+  </tr>
+{/snippet}
 
 {#if usage.breakdownCount > 0}
   <!-- kit-ui-check-ignore: usage statistics open in a floating panel; kit-ui Disclosure expands inline and has no click popover equivalent. -->
@@ -75,6 +97,11 @@
             </span>
             <span class="usage-breakdown-tokens">
               {formatBreakdownContext(row)} ctx
+              {#if row.cache_hit_rate !== undefined}
+                <span class="usage-breakdown-cache">
+                  ({m.cache_use_step_rate({ rate: formatHitRate(row.cache_hit_rate) })})
+                </span>
+              {/if}
               <span aria-hidden="true">/</span>
               {formatCount(Math.max(0, row.output_tokens))} out
             </span>
@@ -100,6 +127,58 @@
   >
     {usage.tokenSummary}
   </span>
+{/if}
+{#if usage.cacheUse}
+  {@const cache = usage.cacheUse}
+  <!-- kit-ui-check-ignore: cache statistics open in a floating panel with a table; kit-ui Disclosure expands inline and has no click popover equivalent. -->
+  <details class="cache-use" bind:open={usage.cacheUseOpen}>
+    <summary class="usage-breakdown-trigger" title={m.cache_use_title()}>
+      {m.cache_use_trigger({ rate: formatHitRate(cache.hit_rate) })}
+    </summary>
+    {#if usage.cacheUseOpen}
+      <div
+        class="usage-breakdown-menu plan-usage-menu cache-use-menu"
+        {@attach keepInsidePane}
+        {@attach overlayScrollbars({ axis: "both" })}
+      >
+        <div class="plan-usage-headline">{m.cache_use_title()}</div>
+        <p class="plan-usage-note">
+          {usage.rollupSubagentCount > 0
+            ? m.cache_use_scope_with_subagents()
+            : m.cache_use_scope()}
+        </p>
+        <Table unsorted
+          class="plan-usage-groups"
+          stickyHeader={false}
+          aria-label={m.cache_use_title()}
+        >
+          {#snippet header()}
+            <TableHeaderCell label={m.usage_model()} />
+            <TableHeaderCell label={m.cache_use_col_rate()} numeric />
+            <TableHeaderCell label={m.cache_use_col_uncached()} numeric />
+            <TableHeaderCell label={m.cache_use_col_written()} numeric />
+            <TableHeaderCell label={m.cache_use_col_read()} numeric />
+          {/snippet}
+          {#each cache.models as model (model.model)}
+            {@render cacheUseRow(modelAliases.name(model.model), model)}
+          {/each}
+          {#if cache.models.length > 1}
+            {@render cacheUseRow(m.cache_use_all_models(), cache)}
+          {/if}
+        </Table>
+        {#if cache.hit_rate === undefined}
+          <p class="plan-usage-note">{m.cache_use_no_data()}</p>
+        {:else if cache.rows_without_cache_data > 0}
+          <p class="plan-usage-note">
+            {m.cache_use_steps_left_out({
+              missing: formatCount(cache.rows_without_cache_data),
+              total: formatCount(cache.rows),
+            })}
+          </p>
+        {/if}
+      </div>
+    {/if}
+  </details>
 {/if}
 {#if usage.costLabel}
   <span class="cost-badge" title={usage.costTitle}>
@@ -230,6 +309,7 @@
   }
 
   .usage-breakdown,
+  .cache-use,
   .plan-usage {
     position: relative;
     flex-shrink: 0;
@@ -287,6 +367,10 @@
     border-radius: 4px;
   }
 
+  .cache-use-model {
+    overflow-wrap: anywhere;
+  }
+
   .plan-usage-num {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -326,6 +410,7 @@
   }
 
   .usage-breakdown[open] .usage-breakdown-trigger,
+  .cache-use[open] .usage-breakdown-trigger,
   .plan-usage[open] .usage-breakdown-trigger,
   .usage-breakdown-trigger:hover {
     color: var(--text-secondary);
@@ -347,6 +432,11 @@
     background: var(--bg-primary);
     box-shadow: var(--shadow-lg);
     z-index: var(--z-popover);
+  }
+
+  /* After the shared menu rule so it wins: room for several models. */
+  .cache-use-menu {
+    max-height: min(420px, 70vh);
   }
 
   .usage-breakdown-status {
@@ -394,6 +484,7 @@
     white-space: nowrap;
   }
 
+  .usage-breakdown-cache,
   .usage-breakdown-cost {
     color: var(--text-muted);
   }

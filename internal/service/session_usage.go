@@ -67,6 +67,7 @@ func LoadSessionUsage(
 	if u.RecordedCost, err = db.SummarizeRecordedCost(u.Breakdown); err != nil {
 		return nil, err
 	}
+	u.CacheUse = db.SummarizeCacheUse(u.Breakdown)
 	return NewSessionUsageReport(u), nil
 }
 

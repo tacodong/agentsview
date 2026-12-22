@@ -26,6 +26,9 @@ type SessionUsageRollup struct {
 	HasCost       bool
 	CostSource    export.CostSource
 	SubagentCount int
+	// CacheUse covers the root and its descendants. Nil when the store
+	// exposes no usage rows.
+	CacheUse *db.SessionCacheUse
 }
 
 // GetSessionUsageRollup returns the root usage and the complete priced cost of
@@ -58,8 +61,13 @@ func GetSessionUsageRollup(
 			if err != nil {
 				return nil, err
 			}
+			entries := make([]db.SessionUsageBreakdownEntry, 0, len(rows))
 			for i, row := range rows {
 				cost := allocated[i]
+				if row.Contributes {
+					entries = append(entries, usageRowBreakdownEntry(
+						row, rootID, len(entries)+1, cost.Cost, cost.Priced))
+				}
 				if !cost.Contributes {
 					continue
 				}
@@ -77,6 +85,7 @@ func GetSessionUsageRollup(
 				recordRollupCostSource(
 					cost.CostSource, &hasComputedCost, &hasReportedCost)
 			}
+			out.CacheUse = db.SummarizeCacheUse(entries)
 		} else {
 			subagentContributing, totalCost, allPriced,
 				hasComputedCost, hasReportedCost, err = sumRollupUsageFallback(ctx, store, root, usageIDs)

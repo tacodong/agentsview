@@ -633,6 +633,13 @@ func renderSessionUsageHumanAt(w io.Writer, out *sessionUsageOutput, loc *time.L
 	if line := sessionTotalLine(out.SessionTotal); line != "" {
 		fmt.Fprintf(w, "%s %s\n", label("Agent total"), sanitizeTerminal(line))
 	}
+	for i, line := range cacheUseLines(out.CacheUse) {
+		name := label("Cache hit")
+		if i > 0 {
+			name = strings.Repeat(" ", len(name))
+		}
+		fmt.Fprintf(w, "%s %s\n", name, sanitizeTerminal(line))
+	}
 	if out.AICredits > 0 {
 		fmt.Fprintf(w, "%s %.0f\n", label("AI Credits"), out.AICredits)
 	}
@@ -646,6 +653,34 @@ func renderSessionUsageHumanAt(w io.Writer, out *sessionUsageOutput, loc *time.L
 		fmt.Fprintf(w, "%s %s\n", label("Captured"), sanitizeTerminal(line))
 	}
 	return nil
+}
+
+// cacheUseLines describes how much prompt input came from the provider's
+// cache: the total, then one line per model when there are several.
+func cacheUseLines(use *db.SessionCacheUse) []string {
+	if use == nil {
+		return nil
+	}
+	lines := []string{cacheUseLine(use.CacheUseTotals)}
+	if len(use.Models) > 1 {
+		for _, model := range use.Models {
+			lines = append(lines, model.Model+": "+cacheUseLine(model.CacheUseTotals))
+		}
+	}
+	return lines
+}
+
+func cacheUseLine(totals db.CacheUseTotals) string {
+	if totals.HitRate == nil {
+		return "n/a (no cache data recorded)"
+	}
+	line := fmt.Sprintf("%.1f%% (uncached %d, cache write %d, cache read %d)",
+		*totals.HitRate*100, totals.UncachedInputTokens, totals.CacheWriteTokens, totals.CacheReadTokens)
+	if totals.RowsWithoutCacheData > 0 {
+		line += fmt.Sprintf("; %d of %d steps left out, no cache data",
+			totals.RowsWithoutCacheData, totals.Rows)
+	}
+	return line
 }
 
 // recordedCostLine compares the cost the agent recorded with AgentsView's

@@ -4,6 +4,7 @@ import { mount as mountComponent, unmount as unmountComponent, tick } from "svel
 import { createClassComponent as createLegacyComponent } from "svelte/legacy";
 // @ts-ignore
 import SessionBreadcrumb from "./SessionBreadcrumb.svelte";
+import type { SessionCacheUse } from "../../api/cacheUse.js";
 import type { Session } from "../../api/types.js";
 import {
   OpenersService,
@@ -140,6 +141,7 @@ interface SessionUsage {
   unpriced_models: string[];
   breakdown_count: number;
   breakdown: SessionUsageBreakdownEntry[];
+  cache_use?: SessionCacheUse;
   server_running: boolean;
 }
 
@@ -154,6 +156,7 @@ interface SessionUsageBreakdownEntry {
   output_tokens: number;
   cache_creation_input_tokens: number;
   cache_read_input_tokens: number;
+  cache_hit_rate?: number;
   cost: Money;
   has_cost: boolean;
 }
@@ -2515,6 +2518,93 @@ describe("SessionBreadcrumb", () => {
       unmount(component);
     });
 
+    it("shows the cache hit rate with a per-model split and n/a for models without data", async () => {
+      sessionsService.getApiV1SessionsByIdUsage.mockResolvedValue(
+        makeUsage({
+          breakdown_count: 2,
+          rollup_subagent_count: 1,
+          cache_use: {
+            hit_rate: 0.9,
+            uncached_input_tokens: 40,
+            cache_write_tokens: 60,
+            cache_read_tokens: 900,
+            rows: 12,
+            rows_without_cache_data: 7,
+            models: [
+              {
+                model: "claude-opus-5-5",
+                hit_rate: 0.9,
+                uncached_input_tokens: 40,
+                cache_write_tokens: 60,
+                cache_read_tokens: 900,
+                rows: 5,
+                rows_without_cache_data: 0,
+              },
+              {
+                model: "gpt-routed",
+                uncached_input_tokens: 0,
+                cache_write_tokens: 0,
+                cache_read_tokens: 0,
+                rows: 7,
+                rows_without_cache_data: 7,
+              },
+            ],
+          },
+        }),
+      );
+      const component = mount(SessionBreadcrumb, {
+        target: document.body,
+        props: { session: makeSession("claude"), onBack: () => {} },
+      });
+
+      await vi.waitFor(() => {
+        expect(document.querySelector(".cache-use summary")?.textContent?.trim()).toBe("Cache 90%");
+      });
+      const details = document.querySelector<HTMLDetailsElement>(".cache-use")!;
+      details.open = true;
+      details.dispatchEvent(new Event("toggle"));
+      await tick();
+
+      const rows = Array.from(details.querySelectorAll("tbody tr")).map((row) =>
+        Array.from(row.querySelectorAll("td")).map((cell) => cell.textContent?.trim()),
+      );
+      expect(rows).toEqual([
+        ["claude-opus-5-5", "90%", "40", "60", "900"],
+        ["gpt-routed", "n/a", "—", "—", "—"],
+        ["All models", "90%", "40", "60", "900"],
+      ]);
+      expect(details.textContent).toContain("this session and its subagents");
+      expect(details.textContent).toContain("no cache data: 7 of 12");
+
+      unmount(component);
+    });
+
+    it("shows n/a, never 0%, when no provider recorded cache data", async () => {
+      sessionsService.getApiV1SessionsByIdUsage.mockResolvedValue(
+        makeUsage({
+          breakdown_count: 1,
+          cache_use: {
+            uncached_input_tokens: 0,
+            cache_write_tokens: 0,
+            cache_read_tokens: 0,
+            rows: 1,
+            rows_without_cache_data: 1,
+            models: [],
+          },
+        }),
+      );
+      const component = mount(SessionBreadcrumb, {
+        target: document.body,
+        props: { session: makeSession("claude"), onBack: () => {} },
+      });
+
+      await vi.waitFor(() => {
+        expect(document.querySelector(".cache-use summary")?.textContent?.trim()).toBe("Cache n/a");
+      });
+
+      unmount(component);
+    });
+
     it("renders the session usage breakdown lazily when the menu opens", async () => {
       const rows: SessionUsageBreakdownEntry[] = [
         {
@@ -2528,6 +2618,7 @@ describe("SessionBreadcrumb", () => {
           output_tokens: 500,
           cache_creation_input_tokens: 200,
           cache_read_input_tokens: 300,
+          cache_hit_rate: 0.2,
           cost: testMoney(0.017),
           has_cost: true,
         },
@@ -2595,6 +2686,13 @@ describe("SessionBreadcrumb", () => {
       expect(first.textContent).toContain("claude-opus-4-6");
       expect(first.textContent).toContain("1.5K ctx");
       expect(first.textContent).toContain("500 out");
+      expect(first.textContent).toContain("20% cached");
+      expect(first.getAttribute("title")).toContain(
+        "uncached 1.0K, cache write 200, cache read 300",
+      );
+      // The second row has no cache data, so it must not read as 0%.
+      expect(second.textContent).not.toContain("cached");
+      expect(second.getAttribute("title")).not.toContain("cache");
       expect(second.textContent).toContain("session");
       expect(second.textContent).toContain("gpt-5.4");
 

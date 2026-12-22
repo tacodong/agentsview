@@ -1287,6 +1287,7 @@ func (b *httpBackend) SessionUsage(
 	if out.RecordedCost, err = db.SummarizeRecordedCost(out.Breakdown); err != nil {
 		return nil, err
 	}
+	out.CacheUse = db.SummarizeCacheUse(out.Breakdown)
 	if wire.SessionTotal != nil {
 		// The wire and storage shapes share one JSON encoding.
 		encoded, err := json.Marshal(wire.SessionTotal)
