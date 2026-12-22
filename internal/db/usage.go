@@ -3338,6 +3338,9 @@ type SessionUsage struct {
 	// breakdown rows that carry one. Nil without a breakdown or when no row
 	// has a recorded cost; see SummarizeRecordedCost.
 	RecordedCost *SessionRecordedCost `json:"recorded_cost,omitempty"`
+	// CacheUse is the prompt-cache share of the result's input, over the
+	// breakdown rows. Nil without a breakdown; see SummarizeCacheUse.
+	CacheUse *SessionCacheUse `json:"cache_use,omitempty"`
 	// SessionTotal is the usage total the agent recorded for the queried
 	// session as a whole, such as Claude Code's cost-state. Its
 	// subagent_scope says whether it covers subagents, so compare it with
@@ -3367,6 +3370,9 @@ type SessionUsageBreakdownEntry struct {
 	OutputTokens             int    `json:"output_tokens"`
 	CacheCreationInputTokens int    `json:"cache_creation_input_tokens"`
 	CacheReadInputTokens     int    `json:"cache_read_input_tokens"`
+	// CacheHitRate is the share of the row's prompt input served from
+	// cache, absent when the row has no cache data; see SummarizeCacheUse.
+	CacheHitRate *float64 `json:"cache_hit_rate,omitempty"`
 	// WebSearchRequests is how many Anthropic server-side web searches
 	// this row was billed for, at export.WebSearchRequestMicrodollars
 	// each. Omitted when the row performed none, which is every row for

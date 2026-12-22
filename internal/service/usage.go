@@ -820,10 +820,7 @@ func computeCacheStats(t db.UsageTotals) CacheStats {
 		OutputTokens:        t.OutputTokens,
 		SavingsVsUncached:   t.CacheSavings,
 	}
-	denominator := t.CacheReadTokens + t.InputTokens
-	if denominator > 0 {
-		cs.HitRate = float64(t.CacheReadTokens) / float64(denominator)
-	}
+	cs.HitRate, _ = db.CacheHitRate(t.InputTokens, t.CacheCreationTokens, t.CacheReadTokens)
 	return cs
 }
 

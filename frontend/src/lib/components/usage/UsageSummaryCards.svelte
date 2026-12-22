@@ -3,6 +3,7 @@
   import StatCard from "../analytics/StatCard.svelte";
   import { usage } from "../../stores/usage.svelte.js";
   import { m } from "../../i18n/index.js";
+  import { formatHitRate } from "../../utils/cacheUse.js";
   import { formatCount } from "../../utils/format.js";
   import { ZERO_MONEY, compareMoney, divideMoney, formatMoney } from "../../money.js";
   import {
@@ -10,9 +11,13 @@
     sumSelectedTokens,
   } from "../../stores/usageTokenTypes.js";
 
-  function fmtPct(v: number): string {
-    return `${(v * 100).toFixed(1)}%`;
-  }
+  // The server sends 0 when no usage in the range has a cache counter; that
+  // is missing data, not a zero hit rate.
+  const cacheHit = $derived.by(() => {
+    const stats = usage.summary?.cacheStats;
+    const recorded = !!stats && stats.cacheReadTokens + stats.cacheCreationTokens > 0;
+    return formatHitRate(recorded ? stats.hitRate : null);
+  });
 
   const isTokenMode = $derived(usage.mode === "token");
 
@@ -237,7 +242,7 @@
         },
         {
           label: () => m.usage_summary_cache_hit(),
-          value: () => fmtPct(usage.summary?.cacheStats.hitRate ?? 0),
+          value: () => cacheHit,
         },
         {
           label: () => m.analytics_summary_projects(),
@@ -304,8 +309,7 @@
       },
       {
         label: () => m.usage_summary_cache_hit(),
-        value: () =>
-          fmtPct(usage.summary?.cacheStats.hitRate ?? 0),
+        value: () => cacheHit,
       },
       {
         label: () => m.analytics_summary_projects(),

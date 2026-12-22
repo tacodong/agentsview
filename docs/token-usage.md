@@ -337,10 +337,11 @@ No line appears when hidden sessions have zero spend. **Total Input** adds
 uncached input, cache writes, and cache reads to show the full prompt volume the
 models read. **Uncached Input** counts input not reported as a cache read or
 cache write, with cache reads noted beneath it. The remaining cards show output
-tokens, daily burn, peak day, cache hit rate, project and model counts, and
-active days. When Copilot-family sessions have priced usage, an extra
-**Copilot AI Credits** card shows the same spend converted at 100 credits per
-dollar.
+tokens, daily burn, peak day, cache hit rate (cache reads as a share of all
+prompt input, or `n/a` when no usage in the range recorded cache data), project
+and model counts, and active days. When Copilot-family sessions have priced
+usage, an extra **Copilot AI Credits** card shows the same spend converted at
+100 credits per dollar.
 
 ![Usage summary cards](/docs/assets/generated/screenshots/usage-summary-cards.png)
 
@@ -592,6 +593,33 @@ the price.
 When a usage record carries a cost but names no model, AgentsView counts it
 under the `<unknown>` model, the same label Cursor account imports use. Its
 cost and tokens appear in totals and breakdowns instead of being dropped.
+
+### Cache hit rate per session
+
+The session header shows **Cache** next to the context and output figure: the
+share of prompt input the provider read from its prompt cache, for the session
+and its subagents. Open it to see each model's hit rate with its uncached,
+written, and read tokens. The steps menu shows the same share for each step, and
+`agentsview session usage <id>` prints it on the `Cache hit:` lines.
+
+The rate is `cache reads / (uncached input + cache writes + cache reads)`. The
+three counts never overlap: for agents that report cached tokens inside their
+input count, such as Codex, AgentsView subtracts them first.
+
+A rate of `n/a` means no cache data was recorded, which is different from 0%:
+
+- A model whose steps never carry a cache counter shows `n/a`, because an
+  agent that does not report cache use records the same zeros as a prompt that
+  missed. A short session with one uncached request looks the same.
+- A step with input but no output and no cache counter holds a count made before
+  the provider reported usage. Clodex writes its own input estimate this way
+  when the upstream sends no usage. Those steps are left out of the rate, and
+  the menu and CLI say how many. Their cost still prices the whole estimate as
+  uncached input, so it can be too high.
+
+The **Cache Hit** card on the Usage page uses the same formula but sums whole
+days, so it cannot leave those estimated steps out. They count there as uncached
+input and lower the rate.
 
 ### Anthropic web search fee
 

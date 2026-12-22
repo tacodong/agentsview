@@ -147,6 +147,25 @@ describe("UsageSummaryCards", () => {
     },
   );
 
+  it.each([
+    { name: "a recorded rate", read: 800, written: 40, rate: 0.851, expected: "85.1%" },
+    { name: "a cache written but never read", read: 0, written: 40, rate: 0, expected: "0%" },
+    { name: "no cache counters", read: 0, written: 0, rate: 0, expected: "n/a" },
+  ])("shows $expected as the cache hit for $name", async ({ read, written, rate, expected }) => {
+    const data = summary();
+    data.cacheStats = {
+      ...data.cacheStats,
+      cacheReadTokens: read,
+      cacheCreationTokens: written,
+      hitRate: rate,
+    };
+    usage.summary = data;
+    component = mount(UsageSummaryCards, { target: document.body });
+    await tick();
+
+    expect(cardValue("Cache Hit")).toBe(expected);
+  });
+
   it("reports the analytics kind for a displayed summary failure", async () => {
     const { UsageService } = await import("../../api/generated/index.js");
     vi.mocked(reportErrorShown).mockClear();
