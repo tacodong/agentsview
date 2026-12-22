@@ -573,6 +573,25 @@ fixtures retain this field; missing identities remain source-local.
   it, and an absent or malformed breakdown falls back to the 5m rate for the
   whole write total (issue #1452).
 
+- **Usage from models routed through Clodex (checked 2026-12-21):**
+  [Clodex](https://github.com/bman654/clodex) answers Claude Code's requests
+  from other providers, so Claude Code persists the usage object Clodex sends.
+  Evidence is the shipped `@bman654/clodex` 2.24.0 bundle (`dist/cli.js`):
+  `toAnthropicUsage` writes `input_tokens` as the upstream total minus cached
+  and cache-write tokens, so the counters are already disjoint and must not be
+  subtracted again. When the upstream stream carries no usage,
+  `writeAnthropicStream` keeps its initial value instead: its own estimate in
+  `input_tokens` with zero output and cache counters. The keys are always
+  present, so nothing but the zeros marks an estimate. Among 13,371 local
+  replies with a `clodex_` message ID, every reply before a routing change had
+  zero output apart from a handful, even ones that finished with a tool call,
+  and every reply after it had real output and nearly all had cache reads. The
+  true split of an estimated reply is not recorded, so Agentsview stores the
+  counters as written and leaves such rows out of the cache hit rate
+  (`db.SummarizeCacheUse`). Their cost prices the estimate as uncached input.
+  The `cost-state` total sums the same objects, so its per-model input also
+  mixes estimates with reported counts.
+
 - **Session cost total (`cost-state`, checked 2026-11-11):** Claude Code appends
   `cost-state` records with `totalCostUSD`, `hasUnknownModelCost`, and
   per-model `modelUsage` (`inputTokens`, `outputTokens`, `thinkingTokens`,

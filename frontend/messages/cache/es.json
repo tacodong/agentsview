@@ -1,0 +1,16 @@
+{
+  "cache_use_trigger": "Caché {rate}",
+  "cache_use_not_available": "n/d",
+  "cache_use_title": "Tasa de aciertos de la caché de prompts",
+  "cache_use_scope": "Proporción de la entrada del prompt leída de la caché en esta sesión.",
+  "cache_use_scope_with_subagents": "Proporción de la entrada del prompt leída de la caché en esta sesión y sus subagentes.",
+  "cache_use_no_data": "El proveedor no registró datos de caché.",
+  "cache_use_col_rate": "Tasa de aciertos",
+  "cache_use_col_uncached": "Sin caché",
+  "cache_use_col_written": "Escritos",
+  "cache_use_col_read": "Leídos",
+  "cache_use_all_models": "Todos los modelos",
+  "cache_use_steps_left_out": "Pasos omitidos por no registrar datos de caché: {missing} de {total}",
+  "cache_use_step_rate": "{rate} en caché",
+  "cache_use_step_split": "sin caché {uncached}, escritura en caché {write}, lectura de caché {read}"
+}

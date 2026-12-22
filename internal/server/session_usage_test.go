@@ -90,6 +90,7 @@ func TestHandleSessionUsage_PricedSession(t *testing.T) {
 			"output_tokens":               float64(500),
 			"cache_creation_input_tokens": float64(200),
 			"cache_read_input_tokens":     float64(300),
+			"cache_hit_rate":              0.2,
 			"cost": map[string]any{
 				"microdollars": float64(11340),
 			},
@@ -167,6 +168,68 @@ func TestHandleSessionUsage_SubagentResponseModes(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestHandleSessionUsage_CacheUse(t *testing.T) {
+	te := setup(t)
+	seedSessionUsagePricing(t, te.db)
+	te.seedSession(t, "cache-root", "project", 1, func(s *db.Session) { s.Agent = "claude" })
+	te.seedSession(t, "cache-child", "project", 2, func(s *db.Session) {
+		s.Agent = "claude"
+		parent := "cache-root"
+		s.ParentSessionID = &parent
+		s.RelationshipType = "subagent"
+	})
+	te.seedMessages(t, "cache-root", 1, func(_ int, m *db.Message) {
+		m.Role, m.Model = "assistant", "claude-opus-5-5"
+		m.TokenUsage = jsontext.Value(`{"input_tokens":50,"output_tokens":5,` +
+			`"cache_creation_input_tokens":50,"cache_read_input_tokens":900}`)
+	})
+	te.seedMessages(t, "cache-child", 2, func(i int, m *db.Message) {
+		m.Role, m.Model = "assistant", controlledSessionUsageModel
+		m.TokenUsage = jsontext.Value([]string{
+			`{"input_tokens":70000,"output_tokens":0,` +
+				`"cache_creation_input_tokens":0,"cache_read_input_tokens":0}`,
+			`{"input_tokens":500,"output_tokens":5,` +
+				`"cache_creation_input_tokens":0,"cache_read_input_tokens":500}`,
+		}[i])
+	})
+
+	get := func(query string) map[string]any {
+		w := te.get(t, "/api/v1/sessions/cache-root/usage?"+query)
+		assertStatus(t, w, http.StatusOK)
+		var got map[string]any
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &got))
+		return got
+	}
+	withSubagents := map[string]any{
+		"hit_rate":                0.7,
+		"uncached_input_tokens":   float64(550),
+		"cache_write_tokens":      float64(50),
+		"cache_read_tokens":       float64(1400),
+		"rows":                    float64(3),
+		"rows_without_cache_data": float64(1),
+		"models": []any{
+			map[string]any{
+				"model": "claude-opus-5-5", "hit_rate": 0.9,
+				"uncached_input_tokens": float64(50), "cache_write_tokens": float64(50),
+				"cache_read_tokens": float64(900), "rows": float64(1),
+				"rows_without_cache_data": float64(0),
+			},
+			map[string]any{
+				"model": controlledSessionUsageModel, "hit_rate": 0.5,
+				"uncached_input_tokens": float64(500), "cache_write_tokens": float64(0),
+				"cache_read_tokens": float64(500), "rows": float64(2),
+				"rows_without_cache_data": float64(1),
+			},
+		},
+	}
+	assert.Equal(t, withSubagents, get("rollup=true")["cache_use"], "the header's request")
+	assert.Equal(t, withSubagents, get("breakdown=true&subagents=true")["cache_use"], "the CLI's request")
+
+	own := get("breakdown=true")["cache_use"].(map[string]any)
+	assert.InDelta(t, 0.9, own["hit_rate"], 1e-9, "own rows only")
+	assert.NotContains(t, get(""), "cache_use", "without rows there is nothing to sum")
 }
 
 func TestHandleSessionUsage_RollupUsesCopilotReportedSessionCost(t *testing.T) {

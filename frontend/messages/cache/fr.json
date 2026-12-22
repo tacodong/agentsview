@@ -1,0 +1,16 @@
+{
+  "cache_use_trigger": "Cache {rate}",
+  "cache_use_not_available": "n/d",
+  "cache_use_title": "Taux de réussite du cache de prompt",
+  "cache_use_scope": "Part des entrées de prompt lues depuis le cache dans cette session.",
+  "cache_use_scope_with_subagents": "Part des entrées de prompt lues depuis le cache dans cette session et ses sous-agents.",
+  "cache_use_no_data": "Le fournisseur n’a enregistré aucune donnée de cache.",
+  "cache_use_col_rate": "Taux de réussite",
+  "cache_use_col_uncached": "Hors cache",
+  "cache_use_col_written": "Écrits",
+  "cache_use_col_read": "Lus",
+  "cache_use_all_models": "Tous les modèles",
+  "cache_use_steps_left_out": "Étapes exclues faute de données de cache : {missing} sur {total}",
+  "cache_use_step_rate": "{rate} en cache",
+  "cache_use_step_split": "hors cache {uncached}, écriture en cache {write}, lecture du cache {read}"
+}

@@ -1,0 +1,16 @@
+{
+  "cache_use_trigger": "キャッシュ {rate}",
+  "cache_use_not_available": "データなし",
+  "cache_use_title": "プロンプトキャッシュのヒット率",
+  "cache_use_scope": "このセッションでキャッシュから読み取られたプロンプト入力の割合です。",
+  "cache_use_scope_with_subagents": "このセッションとサブエージェントでキャッシュから読み取られたプロンプト入力の割合です。",
+  "cache_use_no_data": "プロバイダーはキャッシュデータを記録していません。",
+  "cache_use_col_rate": "ヒット率",
+  "cache_use_col_uncached": "未キャッシュ",
+  "cache_use_col_written": "書き込み",
+  "cache_use_col_read": "読み取り",
+  "cache_use_all_models": "すべてのモデル",
+  "cache_use_steps_left_out": "キャッシュデータがないため除外したステップ: {total} 件中 {missing} 件",
+  "cache_use_step_rate": "{rate} キャッシュ済み",
+  "cache_use_step_split": "未キャッシュ {uncached}、キャッシュ書き込み {write}、キャッシュ読み取り {read}"
+}
