@@ -345,6 +345,11 @@ class UsageStore {
     this.hasNewData = true;
   }
 
+  /** The filters the page's requests apply, for panels that fetch their own data. */
+  get requestFilters(): Readonly<UsageParams> {
+    return this.baseParams();
+  }
+
   private baseParams(): UsageParams {
     const sessionFilters = sessions.filters;
     const range = this.selectedTimeRange ?? {

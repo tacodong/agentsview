@@ -12,5 +12,13 @@
   "cache_use_all_models": "所有模型",
   "cache_use_steps_left_out": "因未記錄快取資料而未計入的步驟：{missing}/{total}",
   "cache_use_step_rate": "{rate} 來自快取",
-  "cache_use_step_split": "未快取 {uncached}，快取寫入 {write}，快取讀取 {read}"
+  "cache_use_step_split": "未快取 {uncached}，快取寫入 {write}，快取讀取 {read}",
+  "cache_use_table_title": "依專案和任務劃分的快取命中率",
+  "cache_use_table_group_by": "快取命中率分組方式",
+  "cache_use_table_project": "專案",
+  "cache_use_table_task": "任務",
+  "cache_use_table_sessions": "對話",
+  "cache_use_table_cost": "費用",
+  "cache_use_table_no_tasks": "此時間範圍內沒有連結 Vikunja 任務的對話。",
+  "cache_use_table_task_note": "已連結對話：{linked}/{total}。子代理計入其父對話的任務，連結多個任務的對話會在每個任務中計入。"
 }

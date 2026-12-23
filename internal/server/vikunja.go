@@ -16,7 +16,7 @@ import (
 	"go.kenn.io/agentsview/internal/vikunja"
 )
 
-// Vikunja task links. Both routes only read: the archive for links and,
+// Vikunja task links. The routes only read: the archive for links and,
 // when a token is configured, Vikunja for titles. Manual links are session
 // labels written through the existing labels route. The routes are hidden
 // from the OpenAPI contract so these fork-only endpoints leave the contract
@@ -71,6 +71,7 @@ func (s *Server) registerVikunjaRoutes() {
 		Summary: "List the sessions linked to a Vikunja task",
 		Hidden:  true,
 	}, s.handleVikunjaTaskSessions)
+	s.registerVikunjaUsageRoute()
 }
 
 // vikunjaTask is a linked task as the UI shows it. Title and Done are set
