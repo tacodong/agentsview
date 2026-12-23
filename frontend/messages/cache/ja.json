@@ -12,5 +12,13 @@
   "cache_use_all_models": "すべてのモデル",
   "cache_use_steps_left_out": "キャッシュデータがないため除外したステップ: {total} 件中 {missing} 件",
   "cache_use_step_rate": "{rate} キャッシュ済み",
-  "cache_use_step_split": "未キャッシュ {uncached}、キャッシュ書き込み {write}、キャッシュ読み取り {read}"
+  "cache_use_step_split": "未キャッシュ {uncached}、キャッシュ書き込み {write}、キャッシュ読み取り {read}",
+  "cache_use_table_title": "プロジェクト別・タスク別のキャッシュヒット率",
+  "cache_use_table_group_by": "キャッシュヒット率のグループ化",
+  "cache_use_table_project": "プロジェクト",
+  "cache_use_table_task": "タスク",
+  "cache_use_table_sessions": "セッション",
+  "cache_use_table_cost": "コスト",
+  "cache_use_table_no_tasks": "この期間に Vikunja タスクへリンクされたセッションはありません。",
+  "cache_use_table_task_note": "リンク済みセッション: {total} 件中 {linked} 件。サブエージェントは親セッションのタスクに含まれ、複数のタスクにリンクされたセッションはそれぞれに集計されます。"
 }

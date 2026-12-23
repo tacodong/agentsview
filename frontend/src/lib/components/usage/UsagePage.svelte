@@ -30,6 +30,7 @@
   import AttributionPanel from "./AttributionPanel.svelte";
   import TopSessionsTable from "./TopSessionsTable.svelte";
   import CacheEfficiencyPanel from "./CacheEfficiencyPanel.svelte";
+  import CacheHitTable from "./CacheHitTable.svelte";
   import SessionFilterControl from "../filters/SessionFilterControl.svelte";
   import SessionActiveFilters from "../filters/SessionActiveFilters.svelte";
   import FilterDropdown from "./FilterDropdown.svelte";
@@ -696,6 +697,10 @@
       <AttributionPanel
         styleMap={chartStyleMaps[usage.toggles.attribution.groupBy]}
       />
+    </Card>
+
+    <Card level="default" padding="none" class="chart-panel wide">
+      <CacheHitTable />
     </Card>
 
     <div class="bottom-grid">

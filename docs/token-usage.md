@@ -411,6 +411,20 @@ session in the message viewer.
 
 ![Top sessions by cost](/docs/assets/generated/screenshots/usage-top-sessions.png)
 
+### Cache hit rate by project and task
+
+This table lists the prompt-cache hit rate, uncached, written, and read tokens,
+and cost of every project in the window, largest prompt input first. Switch it
+to **Task** to group by [Vikunja](https://vikunja.io/) task instead. Both follow
+the page's dates and filters and use the
+[session hit rate formula](#cache-hit-rate-per-session).
+
+A session counts under a task when its agent changed the task through Vikunja or
+when you linked it by hand, and its subagents count with it. A session linked to
+several tasks counts in full under each, so task rows can add up to more than the
+total. The line below the table says how many sessions are linked. Tasks are not
+available when the page is served from a PostgreSQL or ClickHouse replica.
+
 ### Cache efficiency
 
 A stacked bar breaks down cache reads, cache writes, uncached input tokens, and

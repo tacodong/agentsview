@@ -12,5 +12,13 @@
   "cache_use_all_models": "所有模型",
   "cache_use_steps_left_out": "因未记录缓存数据而未计入的步骤：{missing}/{total}",
   "cache_use_step_rate": "{rate} 来自缓存",
-  "cache_use_step_split": "未缓存 {uncached}，缓存写入 {write}，缓存读取 {read}"
+  "cache_use_step_split": "未缓存 {uncached}，缓存写入 {write}，缓存读取 {read}",
+  "cache_use_table_title": "按项目和任务划分的缓存命中率",
+  "cache_use_table_group_by": "缓存命中率分组方式",
+  "cache_use_table_project": "项目",
+  "cache_use_table_task": "任务",
+  "cache_use_table_sessions": "会话",
+  "cache_use_table_cost": "费用",
+  "cache_use_table_no_tasks": "此时间范围内没有关联 Vikunja 任务的会话。",
+  "cache_use_table_task_note": "已关联会话：{linked}/{total}。子代理计入其父会话的任务，关联多个任务的会话会在每个任务中计入。"
 }

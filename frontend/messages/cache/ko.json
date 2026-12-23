@@ -12,5 +12,13 @@
   "cache_use_all_models": "모든 모델",
   "cache_use_steps_left_out": "캐시 데이터가 없어 제외된 단계: {total}개 중 {missing}개",
   "cache_use_step_rate": "{rate} 캐시됨",
-  "cache_use_step_split": "캐시 안 됨 {uncached}, 캐시 쓰기 {write}, 캐시 읽기 {read}"
+  "cache_use_step_split": "캐시 안 됨 {uncached}, 캐시 쓰기 {write}, 캐시 읽기 {read}",
+  "cache_use_table_title": "프로젝트 및 작업별 캐시 적중률",
+  "cache_use_table_group_by": "캐시 적중률 그룹 기준",
+  "cache_use_table_project": "프로젝트",
+  "cache_use_table_task": "작업",
+  "cache_use_table_sessions": "세션",
+  "cache_use_table_cost": "비용",
+  "cache_use_table_no_tasks": "이 기간에 Vikunja 작업과 연결된 세션이 없습니다.",
+  "cache_use_table_task_note": "연결된 세션: {total}개 중 {linked}개. 하위 에이전트는 상위 세션의 작업에 포함되며, 여러 작업에 연결된 세션은 각 작업에 모두 집계됩니다."
 }

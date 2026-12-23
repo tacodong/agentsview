@@ -12,5 +12,13 @@
   "cache_use_all_models": "Todos los modelos",
   "cache_use_steps_left_out": "Pasos omitidos por no registrar datos de caché: {missing} de {total}",
   "cache_use_step_rate": "{rate} en caché",
-  "cache_use_step_split": "sin caché {uncached}, escritura en caché {write}, lectura de caché {read}"
+  "cache_use_step_split": "sin caché {uncached}, escritura en caché {write}, lectura de caché {read}",
+  "cache_use_table_title": "Tasa de aciertos de caché por proyecto y tarea",
+  "cache_use_table_group_by": "Agrupar la tasa de aciertos de caché por",
+  "cache_use_table_project": "Proyecto",
+  "cache_use_table_task": "Tarea",
+  "cache_use_table_sessions": "Sesiones",
+  "cache_use_table_cost": "Coste",
+  "cache_use_table_no_tasks": "No hay sesiones vinculadas a una tarea de Vikunja en este intervalo.",
+  "cache_use_table_task_note": "Sesiones vinculadas: {linked} de {total}. Los subagentes cuentan en las tareas de su sesión principal, y una sesión vinculada a varias tareas cuenta en cada una."
 }
