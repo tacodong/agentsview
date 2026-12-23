@@ -150,7 +150,7 @@
         <Table unsorted
           class="plan-usage-groups"
           stickyHeader={false}
-          aria-label={m.cache_use_title()}
+          ariaLabel={m.cache_use_title()}
         >
           {#snippet header()}
             <TableHeaderCell label={m.usage_model()} />
