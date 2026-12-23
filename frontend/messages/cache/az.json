@@ -12,5 +12,13 @@
   "cache_use_all_models": "Bütün modellər",
   "cache_use_steps_left_out": "Keş məlumatı olmadığı üçün nəzərə alınmayan addımlar: {missing} / {total}",
   "cache_use_step_rate": "{rate} keşdən",
-  "cache_use_step_split": "keşsiz {uncached}, keşə yazma {write}, keşdən oxuma {read}"
+  "cache_use_step_split": "keşsiz {uncached}, keşə yazma {write}, keşdən oxuma {read}",
+  "cache_use_table_title": "Layihə və tapşırıq üzrə keş isabət nisbəti",
+  "cache_use_table_group_by": "Keş isabət nisbətini qruplaşdır",
+  "cache_use_table_project": "Layihə",
+  "cache_use_table_task": "Tapşırıq",
+  "cache_use_table_sessions": "Sessiyalar",
+  "cache_use_table_cost": "Xərc",
+  "cache_use_table_no_tasks": "Bu aralıqda Vikunja tapşırığına bağlı sessiya yoxdur.",
+  "cache_use_table_task_note": "Bağlı sessiyalar: {linked} / {total}. Alt agentlər əsas sessiyanın tapşırıqlarına daxil edilir, bir neçə tapşırığa bağlı sessiya isə hər birində sayılır."
 }

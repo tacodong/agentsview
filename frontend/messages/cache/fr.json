@@ -12,5 +12,13 @@
   "cache_use_all_models": "Tous les modèles",
   "cache_use_steps_left_out": "Étapes exclues faute de données de cache : {missing} sur {total}",
   "cache_use_step_rate": "{rate} en cache",
-  "cache_use_step_split": "hors cache {uncached}, écriture en cache {write}, lecture du cache {read}"
+  "cache_use_step_split": "hors cache {uncached}, écriture en cache {write}, lecture du cache {read}",
+  "cache_use_table_title": "Taux de réussite du cache par projet et par tâche",
+  "cache_use_table_group_by": "Regrouper le taux de réussite du cache par",
+  "cache_use_table_project": "Projet",
+  "cache_use_table_task": "Tâche",
+  "cache_use_table_sessions": "Sessions",
+  "cache_use_table_cost": "Coût",
+  "cache_use_table_no_tasks": "Aucune session liée à une tâche Vikunja sur cette période.",
+  "cache_use_table_task_note": "Sessions liées : {linked} sur {total}. Les sous-agents comptent dans les tâches de leur session parente, et une session liée à plusieurs tâches compte dans chacune."
 }

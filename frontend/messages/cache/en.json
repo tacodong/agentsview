@@ -12,5 +12,13 @@
   "cache_use_all_models": "All models",
   "cache_use_steps_left_out": "Steps left out because they recorded no cache data: {missing} of {total}",
   "cache_use_step_rate": "{rate} cached",
-  "cache_use_step_split": "uncached {uncached}, cache write {write}, cache read {read}"
+  "cache_use_step_split": "uncached {uncached}, cache write {write}, cache read {read}",
+  "cache_use_table_title": "Cache hit rate by project and task",
+  "cache_use_table_group_by": "Group cache hit rate by",
+  "cache_use_table_project": "Project",
+  "cache_use_table_task": "Task",
+  "cache_use_table_sessions": "Sessions",
+  "cache_use_table_cost": "Cost",
+  "cache_use_table_no_tasks": "No sessions linked to a Vikunja task in this range.",
+  "cache_use_table_task_note": "Linked sessions: {linked} of {total}. Subagents count under their parent's tasks, and a session linked to several tasks counts under each."
 }
