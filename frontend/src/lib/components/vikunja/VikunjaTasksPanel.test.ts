@@ -86,7 +86,9 @@ describe("VikunjaTasksPanel", () => {
   it("links a task by number or URL as a session label", async () => {
     await show("s-add", { "s-add": [agentTask] });
     expect(taskTexts()).toEqual(["#7 Release notes"]);
-    expect(document.querySelector(".vikunja-task-link")!.getAttribute("href")).toBe(`${BASE}/tasks/7`);
+    expect(document.querySelector(".vikunja-task-link")!.getAttribute("href")).toBe(
+      `${BASE}/tasks/7`,
+    );
     // An agent link cannot be removed by hand.
     expect(document.querySelector('button[aria-label^="Remove"]')).toBeNull();
 
@@ -110,7 +112,10 @@ describe("VikunjaTasksPanel", () => {
     button("Link").click();
 
     await vi.waitFor(() => expect(taskTexts()).toEqual(["#7 Release notes", "#12"]));
-    expect(mocks.patchLabels).toHaveBeenCalledExactlyOnceWith({ id: "s-add" }, { add: ["vikunja=12"] });
+    expect(mocks.patchLabels).toHaveBeenCalledExactlyOnceWith(
+      { id: "s-add" },
+      { add: ["vikunja=12"] },
+    );
     expect(onLabelsChanged).toHaveBeenCalledOnce();
     expect(document.querySelector("input")).toBeNull();
   });
@@ -151,8 +156,20 @@ describe("VikunjaTasksPanel", () => {
       task: { task_id: 7 },
       truncated: false,
       sessions: [
-        { id: "s-other", title: "Draft the notes", agent: "codex", project: "demo-app", sources: ["agent"] },
-        { id: "s-current", title: "Polish the notes", agent: "claude", project: "demo-app", sources: ["agent"] },
+        {
+          id: "s-other",
+          title: "Draft the notes",
+          agent: "codex",
+          project: "demo-app",
+          sources: ["agent"],
+        },
+        {
+          id: "s-current",
+          title: "Polish the notes",
+          agent: "claude",
+          project: "demo-app",
+          sources: ["agent"],
+        },
       ],
     });
 
@@ -164,7 +181,9 @@ describe("VikunjaTasksPanel", () => {
       return a!;
     });
     expect(mocks.getVikunjaTaskSessions).toHaveBeenCalledWith(7, expect.anything());
-    expect(document.querySelector(".vikunja-session.current")!.textContent).toContain("this session");
+    expect(document.querySelector(".vikunja-session.current")!.textContent).toContain(
+      "this session",
+    );
     expect(document.querySelector('a[href="/sessions/s-current"]')).toBeNull();
 
     other.click();
