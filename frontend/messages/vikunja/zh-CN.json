@@ -1,0 +1,23 @@
+{
+  "vikunja_tasks": "Vikunja 任务",
+  "vikunja_open_task": "在 Vikunja 中打开任务 #{id}",
+  "vikunja_open_task_titled": "在 Vikunja 中打开“{title}”(#{id})",
+  "vikunja_task_done": "已完成",
+  "vikunja_source_agent": "代理通过 Vikunja 修改了此任务",
+  "vikunja_source_manual": "手动关联",
+  "vikunja_link_task": "关联任务",
+  "vikunja_link_placeholder": "任务编号或 URL",
+  "vikunja_link_submit": "关联",
+  "vikunja_link_cancel": "取消",
+  "vikunja_link_invalid": "请输入任务编号、#编号或任务 URL",
+  "vikunja_link_failed": "无法更改关联:{error}",
+  "vikunja_unlink": "移除与任务 #{id} 的手动关联",
+  "vikunja_show_sessions": "此任务的会话",
+  "vikunja_hide_sessions": "隐藏会话",
+  "vikunja_sessions_loading": "正在加载会话...",
+  "vikunja_sessions_failed": "无法加载会话:{error}",
+  "vikunja_sessions_truncated": "仅显示最新的会话",
+  "vikunja_this_session": "此会话",
+  "vikunja_untitled_session": "无标题会话",
+  "vikunja_links_failed": "无法加载 Vikunja 任务关联:{error}"
+}

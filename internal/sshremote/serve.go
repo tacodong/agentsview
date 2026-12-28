@@ -6,11 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"time"
 
 	"github.com/klauspost/compress/zstd"
 
 	"go.kenn.io/agentsview/internal/config"
 	"go.kenn.io/agentsview/internal/db"
+	"go.kenn.io/agentsview/internal/fleet"
 	"go.kenn.io/agentsview/internal/remotesync"
 )
 
@@ -129,6 +132,8 @@ func serveOp(ctx context.Context, op Op, cfg config.Config, req serveRequest, ou
 			return err
 		}
 		return json.MarshalWrite(out, metaResp)
+	case OpFleet:
+		return serveFleet(ctx, cfg, out)
 	default:
 		return fmt.Errorf("unknown remote-sync operation %q", op)
 	}
@@ -147,4 +152,33 @@ func classifyServeError(err error) *ServeError {
 		code = CodeUnsupported
 	}
 	return &ServeError{Code: code, Message: err.Error()}
+}
+
+// serveFleet writes this machine's fleet snapshot. It opens the archive
+// read-only, so the running daemon keeps sole write access.
+func serveFleet(ctx context.Context, cfg config.Config, out io.Writer) error {
+	if info, err := os.Stat(cfg.DBPath); errors.Is(err, os.ErrNotExist) || err == nil && info.Size() == 0 {
+		// A machine that has not built its archive yet has no sessions.
+		return json.MarshalWrite(out, fleet.Snapshot{
+			GeneratedAt: time.Now().UTC().Format(time.RFC3339),
+			WindowHours: int(fleet.Window / time.Hour),
+			Sessions:    []fleet.Session{},
+		})
+	}
+	database, err := db.OpenReadOnly(ctx, cfg.DBPath)
+	if db.IsSchemaUpgradeRequired(err) {
+		// The collector sent a newer agentsview than the one that writes
+		// this archive, and a read-only open cannot migrate it.
+		return &ServeError{Code: CodeUnsupported, Message: "this machine's archive was " +
+			"written by an older agentsview; upgrade it here to the hub's release"}
+	}
+	if err != nil {
+		return fmt.Errorf("open archive: %w", err)
+	}
+	defer func() { _ = database.Close() }()
+	snap, err := fleet.Collect(ctx, database, time.Now())
+	if err != nil {
+		return err
+	}
+	return json.MarshalWrite(out, snap)
 }

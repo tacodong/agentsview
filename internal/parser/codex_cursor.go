@@ -90,11 +90,17 @@ type codexCursorState struct {
 	lastTokenUsageResponseID           string
 	pendingUsageRecordResponseID       string
 	pendingUsageRecord                 bool
-	forkGate                           codexForkGate
-	lastTaskEvent                      string
-	pendingCalls                       [codexCursorMaxPendingCalls]codexPendingToolCall
-	pendingCallCount                   uint8
-	pendingCallsOverflow               bool
+	// inheritedUsagePending marks a paginated rollout (one whose
+	// session_meta names a history_base) that has not yet written a model
+	// output item or usage record of its own. Until then Codex can only
+	// restate the usage it seeded from the base, so a token_count seeds the
+	// cumulative baseline without counting. Older cursors decode it as false.
+	inheritedUsagePending bool
+	forkGate              codexForkGate
+	lastTaskEvent         string
+	pendingCalls          [codexCursorMaxPendingCalls]codexPendingToolCall
+	pendingCallCount      uint8
+	pendingCallsOverflow  bool
 }
 
 // MarshalBinary encodes the compact continuation state for persistence.
@@ -157,6 +163,9 @@ func (s *codexCursorState) MarshalBinary() ([]byte, error) {
 	}
 	if s.importedTurn {
 		flags |= 1 << 8
+	}
+	if s.inheritedUsagePending {
+		flags |= 1 << 9
 	}
 	if err := write(flags); err != nil {
 		return nil, err
@@ -292,6 +301,7 @@ func (s *codexCursorState) UnmarshalBinary(data []byte) error {
 	s.lastTokenCountTotalKnown = flags&(1<<6) != 0
 	s.pendingUsageRecordThreadTotalKnown = flags&(1<<7) != 0
 	s.importedTurn = flags&(1<<8) != 0
+	s.inheritedUsagePending = flags&(1<<9) != 0
 	if err := read(&s.lastTokenUsageDigest); err != nil {
 		return err
 	}

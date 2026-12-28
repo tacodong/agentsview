@@ -4910,7 +4910,9 @@ func TestGetSessionUsage_PricesClaudeKeyVariants(t *testing.T) {
 				s.Agent = "claude-code"
 				s.StartedAt = new("2026-05-20T10:00:00Z")
 				if tc.requestID != "" {
-					s.TotalOutputTokens = 636
+					// A parse stores the response once, at its complete
+					// snapshot.
+					s.TotalOutputTokens = 631
 					s.HasTotalOutputTokens = true
 				}
 			})

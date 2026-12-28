@@ -1,5 +1,6 @@
 import type { UsageSummaryResponse } from "../api/generated/index";
 import { branchFilterToken } from "../branchFilters.js";
+import { cacheHitRate } from "../utils/cacheUse.js";
 
 // Derives the summary for a sub-range of the window a loaded summary covers,
 // from its daily entries, so a chart selection shows totals before the
@@ -122,7 +123,6 @@ export function summaryForDateRange(
 
   const byCost = <T extends { cost: { microdollars: number } }>(a: T, b: T) =>
     b.cost.microdollars - a.cost.microdollars;
-  const cacheHitDenominator = cacheReadTokens + inputTokens;
 
   return {
     ...summary,
@@ -160,7 +160,7 @@ export function summaryForDateRange(
       cacheCreationTokens,
       uncachedInputTokens: inputTokens,
       outputTokens,
-      hitRate: cacheHitDenominator > 0 ? cacheReadTokens / cacheHitDenominator : 0,
+      hitRate: cacheHitRate(inputTokens, cacheCreationTokens, cacheReadTokens) ?? 0,
       savingsVsUncached: { microdollars: 0 },
     },
     unsupportedUsage: undefined,

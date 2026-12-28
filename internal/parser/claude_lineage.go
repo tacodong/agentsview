@@ -76,7 +76,9 @@ const (
 type claudeHeadSniff struct {
 	rootUUID string
 	rootIsBG bool
-	ok       bool
+	// rootSessionID is the sessionId the first chain entry carries.
+	rootSessionID string
+	ok            bool
 	// forkParentID is the session a derived-from record ahead of the
 	// first chain entry names with via:"fork", independent of ok.
 	forkParentID string
@@ -143,6 +145,11 @@ type claudeLineagePlan struct {
 	// markers, so it is dropped even at a branched boundary and the fork
 	// stays listed with its parent before it writes anything of its own.
 	marked bool
+	// copiedSessions is true when the copied prefix keeps its ancestors'
+	// sessionId. The uuid-less records copied with it (queue operations,
+	// titles, PR links, cost state) keep it too, so inside the dropped run
+	// those naming another session are dropped as well.
+	copiedSessions bool
 }
 
 func claudeSniffHead(
@@ -281,10 +288,11 @@ func claudeSniffHeadLines(
 			return claudeHeadSniff{forkParentID: forkParentID}, lr.bytesRead, nil
 		}
 		return claudeHeadSniff{
-			rootUUID:     uuid,
-			rootIsBG:     gjson.GetBytes(lineBytes, "sessionKind").Str == "bg",
-			ok:           true,
-			forkParentID: forkParentID,
+			rootUUID:      uuid,
+			rootIsBG:      gjson.GetBytes(lineBytes, "sessionKind").Str == "bg",
+			rootSessionID: strings.Clone(gjson.GetBytes(lineBytes, "sessionId").Str),
+			ok:            true,
+			forkParentID:  forkParentID,
 		}, lr.bytesRead, nil
 	}
 	if err := ctx.Err(); err != nil {
@@ -381,13 +389,15 @@ func claudeScanUUIDs(
 }
 
 // claudeLineageCaptureSiblings returns the sibling transcripts the lineage
-// parser must be able to read for path: when path is a top-level project
-// transcript whose head is a bg-marked fork, every sibling .jsonl in the same
-// project directory whose first chain entry replays the fork's root uuid.
-// Only bg-marked forks ever trim or link, so interactive originals, subagent
-// transcripts, and unrelated conversations contribute no entries. The set is
-// exactly the candidate filter claudeResolveSiblingLineage applies, so a
-// capture generation carries every input the parser needs at replay time.
+// parser must be able to read for path: the parent transcript a recorded fork
+// or a copied history names, or, when path is a top-level project transcript
+// whose head is a bg-marked fork, every sibling .jsonl in the same project
+// directory whose first chain entry replays the fork's root uuid. Other
+// transcripts never trim or link against a sibling, so interactive originals,
+// subagent transcripts, and unrelated conversations contribute no entries.
+// The set is exactly the candidate filter claudeResolveSiblingLineage
+// applies, so a capture generation carries every input the parser needs at
+// replay time.
 func claudeLineageCaptureSiblings(ctx context.Context, path string) ([]string, error) {
 	self, err := claudeSniffHead(ctx, path)
 	if err != nil {
@@ -400,6 +410,13 @@ func claudeLineageCaptureSiblings(ctx context.Context, path string) ([]string, e
 		return nil, nil
 	}
 	if !self.ok || !self.rootIsBG {
+		parentID, err := claudeCopiedHistoryParent(ctx, path, self)
+		if err != nil || parentID == "" {
+			return nil, err
+		}
+		if parentPath := claudeFindForkParentTranscript(path, parentID); parentPath != "" {
+			return []string{parentPath}, nil
+		}
 		return nil, nil
 	}
 	dir := filepath.Dir(path)
@@ -437,7 +454,9 @@ func claudeLineageCaptureSiblings(ctx context.Context, path string) ([]string, e
 }
 
 // claudeResolveSiblingLineage establishes the background-fork lineage
-// for path, or returns nil when no lineage can be positively oriented.
+// for path, or returns nil when no lineage can be positively oriented. A
+// transcript that records its fork parent or opens with copied history
+// trims against that parent's transcript instead.
 // Sibling discovery is head-sniff only (memoized per size and mtime,
 // with a bounded leading digest verifying every metadata hit).
 // Qualifying candidates' full uuid sets are read once per full parse of a
@@ -453,7 +472,15 @@ func claudeResolveSiblingLineage(
 		return claudeResolveRecordedForkLineage(ctx, path, parentID)
 	}
 	if !self.ok || !self.rootIsBG {
-		return nil, nil
+		parentID, err := claudeCopiedHistoryParent(ctx, path, self)
+		if err != nil || parentID == "" {
+			return nil, err
+		}
+		plan, err := claudeResolveRecordedForkLineage(ctx, path, parentID)
+		if plan != nil {
+			plan.copiedSessions = true
+		}
+		return plan, err
 	}
 	dir := filepath.Dir(path)
 	dirEntries, err := os.ReadDir(dir)
@@ -581,6 +608,52 @@ func claudeResolveSiblingLineage(
 		dropCount:       bestRun,
 		dropUUIDs:       dropUUIDs,
 	}, nil
+}
+
+// claudeCopiedHistoryParent returns the nearest session whose history the
+// transcript at path opens with, or "" when its first chain entry is its
+// own. A resumed Claude Desktop session copies the earlier conversation into
+// its new transcript unchanged, each line keeping the sessionId of the
+// session that wrote it, so a resume of a resume opens with its
+// grandparent's lines and then its parent's. The last such line before the
+// first line carrying the transcript's own sessionId names the nearest
+// ancestor. A transcript with no line of its own yet names none and keeps
+// its first-sessionId link.
+func claudeCopiedHistoryParent(
+	ctx context.Context, path string, self claudeHeadSniff,
+) (string, error) {
+	own := strings.TrimSuffix(filepath.Base(path), ".jsonl")
+	if !self.ok || self.rootSessionID == "" || self.rootSessionID == own {
+		return "", nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return "", nil //nolint:nilerr // Unavailable optional lineage metadata yields no lineage hint.
+	}
+	defer f.Close()
+	lr := newLineReaderContext(ctx, f, maxLineSize)
+	defer releaseLineReader(lr)
+	var parent string
+	for {
+		if err := ctx.Err(); err != nil {
+			return "", err
+		}
+		line, ok := lr.nextBytes()
+		if !ok {
+			return "", nil
+		}
+		if !gjson.ValidBytes(line) || gjson.GetBytes(line, "uuid").Str == "" {
+			continue
+		}
+		switch sid := gjson.GetBytes(line, "sessionId").Str; sid {
+		case "":
+			return "", nil
+		case own:
+			return parent, nil
+		default:
+			parent = sid
+		}
+	}
 }
 
 // claudeResolveRecordedForkLineage links path to the parent its

@@ -500,9 +500,9 @@ func TestSessionUsageWithSubagentsDeductsStreamingSnapshotsOnce(t *testing.T) {
 	parentID := "claude:streaming-parent"
 	childID := "agent-streaming-child"
 	parent := parentID
-	// The stored total includes the partial 5-token snapshot, the complete
-	// 500-token snapshot, and the 200 output-only tokens.
-	seedSubagentSession(t, d, parentID, nil, "", 705)
+	// The stored total counts the streamed response once, at its complete
+	// 500-token snapshot, plus the 200 output-only tokens.
+	seedSubagentSession(t, d, parentID, nil, "", 700)
 	seedSubagentSession(t, d, childID, &parent, "subagent", 100)
 
 	partial := usageMessage(
@@ -525,7 +525,7 @@ func TestSessionUsageWithSubagentsDeductsStreamingSnapshotsOnce(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, own)
 	assert.Equal(t, 700, own.TotalOutputTokens,
-		"the own-session query removes the partial snapshot once")
+		"the own-session query reports the stored total")
 
 	got, err := service.SessionUsageWithSubagents(ctx, d, parentID, true)
 	require.NoError(t, err)

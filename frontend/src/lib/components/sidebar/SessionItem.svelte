@@ -40,6 +40,8 @@
   import { router } from "../../stores/router.svelte.js";
   import { sync } from "../../stores/sync.svelte.js";
   import ProjectTypeahead from "../layout/ProjectTypeahead.svelte";
+  import CheckoutLabel from "../shared/CheckoutLabel.svelte";
+  import { sessionCheckout } from "../../utils/checkout.js";
 
   interface Props {
     session: SessionGroupInput;
@@ -96,6 +98,9 @@
   }: Props = $props();
 
   let sessionStatus = $derived(getSessionStatus(session, groupSessions));
+
+  /** Branch and worktree, once the row's details have loaded. */
+  let checkout = $derived(sessionCheckout(sessions.view(session)));
 
   let isActive = $derived.by(() => {
     const aid = sessions.activeSessionId;
@@ -632,6 +637,7 @@
           {#if !hideProject}
             <span class="session-project" title={session.project}>{session.project}</span>
           {/if}
+          <span class="session-checkout"><CheckoutLabel {checkout} compact /></span>
           {#if compact && !ui.alwaysShowYear}
             <span class="session-time" title={fullTime}>{timeStr}</span>
           {/if}
@@ -1202,6 +1208,23 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* The branch gives way with the project, before the counts; each keeps
+     a few characters, so a long branch never hides the repository. */
+  .session-checkout {
+    display: inline-flex;
+    min-width: 4.5em;
+    flex: 0 100 auto;
+    overflow: hidden;
+  }
+
+  .session-project:has(~ .session-checkout:not(:empty)) {
+    min-width: 4.5em;
+  }
+
+  .session-checkout:empty {
+    display: none;
   }
 
   .meta-end {

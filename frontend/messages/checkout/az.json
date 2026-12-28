@@ -1,0 +1,12 @@
+{
+  "checkout_branch": "Budaq",
+  "checkout_worktree": "İş ağacı",
+  "checkout_detached": "ayrılmış HEAD",
+  "checkout_tooltip_branch": "Budaq: {branch}",
+  "checkout_tooltip_detached": "Ayrılmış HEAD",
+  "checkout_tooltip_no_branch": "Budaq qeydə alınmayıb",
+  "checkout_tooltip_worktree": "İş ağacı: {worktree} (qovluq yolundan çıxarılıb)",
+  "checkout_tooltip_folder": "Qovluq: {folder}",
+  "checkout_worktree_derived": "Bağlı iş ağacı, qovluq yolundan çıxarılıb",
+  "checkout_copy_branch": "Budağı kopyala: {value}"
+}

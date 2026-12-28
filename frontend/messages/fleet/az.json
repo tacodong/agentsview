@@ -1,0 +1,40 @@
+{
+  "nav_fleet": "Park",
+  "fleet_title": "Park",
+  "fleet_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Hər maşınınızda son {countLabel} saat ərzində aktiv olan sessiyalar. Maşınlar arasında yalnız metadata ötürülür; transkriptlər yazıldıqları yerdə qalır.",
+        "countPlural=other": "Hər maşınınızda son {countLabel} saat ərzində aktiv olan sessiyalar. Maşınlar arasında yalnız metadata ötürülür; transkriptlər yazıldıqları yerdə qalır."
+      }
+    }
+  ],
+  "fleet_loading": "Park yüklənir...",
+  "fleet_refresh": "Yenilə",
+  "fleet_this_machine": "Bu maşın",
+  "fleet_state_pending": "Alınır",
+  "fleet_state_error": "Alına bilmədi",
+  "fleet_fetched": "{time} yeniləndi",
+  "fleet_last_good": "Son uğurlu alışdakı sessiyalar göstərilir.",
+  "fleet_truncated": "Bir alışın əhatə etdiyindən çox sessiya aktiv idi, ona görə ən köhnələri yoxdur.",
+  "fleet_pending_desc": "Bu maşının sessiyaları SSH ilə alınır. İlk dəfə orada agentsview quraşdırıldığı üçün bir dəqiqə çəkə bilər.",
+  "fleet_no_sessions": "Bu dövrdə sessiya yoxdur",
+  "fleet_no_hosts": "Yalnız bu maşın göstərilir. Digər maşınlarınızı görmək üçün config.toml faylına [[fleet_hosts]] qeydləri əlavə edin.",
+  "fleet_group_needs": "Sizi gözləyir",
+  "fleet_group_active": "Aktiv",
+  "fleet_group_finished": "Bitmiş və ya sakit",
+  "fleet_messages": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countLabel} mesaj",
+        "countPlural=other": "{countLabel} mesaj"
+      }
+    }
+  ],
+  "fleet_open_session": "Sessiyanı aç",
+  "fleet_remote_session": "{machine} maşınındakı sessiya; transkripti həmin maşında qalır"
+}

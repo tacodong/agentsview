@@ -1,0 +1,12 @@
+{
+  "checkout_branch": "Branche",
+  "checkout_worktree": "Worktree",
+  "checkout_detached": "HEAD détachée",
+  "checkout_tooltip_branch": "Branche : {branch}",
+  "checkout_tooltip_detached": "HEAD détachée",
+  "checkout_tooltip_no_branch": "Aucune branche enregistrée",
+  "checkout_tooltip_worktree": "Worktree : {worktree} (déduit du chemin du dossier)",
+  "checkout_tooltip_folder": "Dossier : {folder}",
+  "checkout_worktree_derived": "Worktree lié, déduit du chemin du dossier",
+  "checkout_copy_branch": "Copier la branche : {value}"
+}

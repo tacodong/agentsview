@@ -1,0 +1,217 @@
+# Fork maintenance for tacodong/agentsview. Upstream (kenn-io/agentsview)
+# never runs this file: every job is limited to the fork.
+#
+# Daily: merge upstream main into the fork's main. When upstream publishes a
+# release vX.Y.Z that has no fork build yet, apply the fork's changes (the
+# diff between upstream main and fork main) to that tag on a
+# fork/release-X.Y.Z branch, test it, build darwin-arm64, linux-amd64 and
+# linux-arm64, and publish vX.Y.Z-fork.N as a pre-release with SHA256SUMS.
+# Installing a new fork release stays attended (Workstation Manager pilot pin
+# and upgrade).
+#
+# automation-workflow:v1
+# {"owner":"Henry (tacodong)","outcome":"vikunja#289","source":"tacodong/agentsview:.github/workflows/fork-upstream.yml","scheduler":"github-actions","schedule":"23 3 * * *","timezone":"America/Los_Angeles","failure":"GitHub Actions failed-run email to the workflow's last committer","missed_run":{"reason":"no observer covers GitHub Actions schedules on this fork","owner":"Henry (tacodong)","expires":"2027-01-21T00:00:00Z"},"catalogue":{"reason":"xyOps does not discover GitHub Actions schedules","owner":"Henry (tacodong)","expires":"2027-01-21T00:00:00Z"}}
+name: Fork upstream sync
+
+on:
+  schedule:
+    - cron: '23 3 * * *'
+      timezone: America/Los_Angeles
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Fork build number N for vX.Y.Z-fork.N
+        default: '1'
+      release:
+        description: Upstream release tag to build (default is upstream's latest)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: kenn-io/agentsview
+  GOPROXY: "https://proxy.golang.org|direct"
+
+jobs:
+  sync:
+    name: Merge upstream and pick a release
+    if: github.repository == 'tacodong/agentsview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      build: ${{ steps.pick.outputs.build }}
+      version: ${{ steps.pick.outputs.version }}
+      sha: ${{ steps.pick.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          ssh-key: ${{ secrets.FORK_SYNC_PUSH_KEY }}
+      - name: Merge upstream main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add upstream "https://github.com/$UPSTREAM.git"
+          git fetch --quiet --tags upstream main
+          before=$(git rev-parse HEAD)
+          # A conflict fails this run before anything is pushed.
+          git merge --no-edit upstream/main
+          if [ "$(git rev-parse HEAD)" != "$before" ]; then
+            git push origin HEAD:main
+          fi
+      - name: Pick the upstream release to build
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ inputs.revision || '1' }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          tag=${RELEASE:-$(gh release view -R "$UPSTREAM" --json tagName --jq .tagName)}
+          case "$tag" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "unexpected tag $tag"; exit 1 ;; esac
+          case "$REVISION" in *[!0-9]*|'') echo "revision must be a number"; exit 1 ;; esac
+          version="${tag#v}-fork.$REVISION"
+          if gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$version is already published"
+            echo build=false >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          branch="fork/release-${tag#v}"
+          if [ "$REVISION" = 1 ] && git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            # A failed earlier run left the branch: build it as it stands.
+            git fetch --quiet origin "$branch"
+            git checkout --quiet --detach FETCH_HEAD
+          else
+            # The fork's changes are everything main adds to upstream main,
+            # except this workflow.
+            git diff --binary upstream/main HEAD -- . \
+              ':(exclude).github/workflows/fork-upstream.yml' > "$RUNNER_TEMP/fork.patch"
+            git checkout --quiet --detach "$tag"
+            git apply --3way --index "$RUNNER_TEMP/fork.patch"
+            git commit --quiet -m "fork: apply tacodong/agentsview changes to $tag" \
+              -m "Fork changes from main $(git rev-parse --short origin/main)."
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          {
+            echo build=true
+            echo "version=$version"
+            echo "sha=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+  prepare:
+    name: Test and prepare sources
+    needs: sync
+    if: needs.sync.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.sync.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2.2.0
+      - name: Generate frontend, pricing snapshot and SQLite header
+        run: make frontend pricing-snapshot
+      - name: Test the fork's packages
+        run: make test TEST_PACKAGES='./internal/parser ./internal/sshremote' TEST_ARGS='-count=1'
+      - name: Pack generated sources
+        run: |
+          tar --exclude=.git --exclude=frontend/node_modules -czf "$RUNNER_TEMP/src.tar.gz" .
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: src
+          path: ${{ runner.temp }}/src.tar.gz
+          retention-days: 3
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: [sync, prepare]
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: darwin_arm64
+            runner: macos-15
+            container: ''
+          - platform: linux_amd64
+            runner: ubuntu-24.04
+            container: oraclelinux:8
+          - platform: linux_arm64
+            runner: ubuntu-24.04-arm
+            container: oraclelinux:8
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.container }}
+    timeout-minutes: 45
+    steps:
+      - name: Install the C toolchain
+        if: matrix.container != ''
+        run: dnf -y install gcc glibc-devel tar gzip && dnf clean all
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: src
+      - name: Unpack sources
+        run: mkdir src && tar -xzf src.tar.gz -C src
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: src/go.mod
+          cache: false
+      - name: Build
+        working-directory: src
+        env:
+          CGO_ENABLED: '1'
+          VERSION: ${{ needs.sync.outputs.version }}
+          SHA: ${{ needs.sync.outputs.sha }}
+        run: |
+          export CGO_CFLAGS="-O2 -g -I$PWD/.sqlite-include"
+          ld="-X main.version=v$VERSION -X main.commit=${SHA:0:9}"
+          ld="$ld -X main.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ) -X main.distribution="
+          ld="$ld -X go.kenn.io/kit/telemetry/posthog.distribution= -X go.kenn.io/kit/telemetry/posthog.projectKey= -s -w"
+          go build -buildvcs=false -tags fts5 -ldflags="$ld" -trimpath -o agentsview ./cmd/agentsview
+          ./agentsview --version | grep -F "v$VERSION "
+          mkdir ../dist
+          tar -czf "../dist/agentsview_${VERSION}_${{ matrix.platform }}.tar.gz" agentsview LICENSE README.md
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dist-${{ matrix.platform }}
+          path: dist/
+          retention-days: 3
+
+  publish:
+    name: Publish the fork release
+    needs: [sync, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Publish
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.sync.outputs.version }}
+          SHA: ${{ needs.sync.outputs.sha }}
+        run: |
+          sha256sum agentsview_*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+          upstream="v${VERSION%-fork.*}"
+          printf '%s\n' \
+            "Fork build of AgentsView $upstream for tacodong's own machines. Not an upstream release." \
+            "" \
+            "Upstream $upstream plus the fork's changes on main (see the fork/release-${upstream#v} branch)." \
+            "Assets: darwin-arm64, linux-amd64 and linux-arm64 (built against glibc 2.28), with SHA256SUMS." \
+            "Built by the Fork upstream sync workflow, run $GITHUB_RUN_ID." > notes.md
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$SHA" --prerelease \
+            --title "v$VERSION" --notes-file notes.md agentsview_*.tar.gz SHA256SUMS

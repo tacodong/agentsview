@@ -1,0 +1,12 @@
+{
+  "checkout_branch": "Rama",
+  "checkout_worktree": "Worktree",
+  "checkout_detached": "HEAD separada",
+  "checkout_tooltip_branch": "Rama: {branch}",
+  "checkout_tooltip_detached": "HEAD separada",
+  "checkout_tooltip_no_branch": "No se registró ninguna rama",
+  "checkout_tooltip_worktree": "Worktree: {worktree} (deducido de la ruta de la carpeta)",
+  "checkout_tooltip_folder": "Carpeta: {folder}",
+  "checkout_worktree_derived": "Worktree vinculado, deducido de la ruta de la carpeta",
+  "checkout_copy_branch": "Copiar rama: {value}"
+}

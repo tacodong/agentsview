@@ -19,7 +19,8 @@ import (
 	"go.kenn.io/kit/atomicfile"
 )
 
-const defaultReleaseBaseURL = "https://github.com/kenn-io/agentsview/releases/download"
+// This fork publishes the release files its own versions need.
+const defaultReleaseBaseURL = "https://github.com/tacodong/agentsview/releases/download"
 
 var errReleaseNotFound = errors.New("no published release for this version")
 

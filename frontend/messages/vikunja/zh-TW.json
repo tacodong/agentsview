@@ -1,0 +1,23 @@
+{
+  "vikunja_tasks": "Vikunja 任務",
+  "vikunja_open_task": "在 Vikunja 中開啟任務 #{id}",
+  "vikunja_open_task_titled": "在 Vikunja 中開啟「{title}」(#{id})",
+  "vikunja_task_done": "已完成",
+  "vikunja_source_agent": "代理透過 Vikunja 修改了此任務",
+  "vikunja_source_manual": "手動連結",
+  "vikunja_link_task": "連結任務",
+  "vikunja_link_placeholder": "任務編號或 URL",
+  "vikunja_link_submit": "連結",
+  "vikunja_link_cancel": "取消",
+  "vikunja_link_invalid": "請輸入任務編號、#編號或任務 URL",
+  "vikunja_link_failed": "無法變更連結:{error}",
+  "vikunja_unlink": "移除與任務 #{id} 的手動連結",
+  "vikunja_show_sessions": "此任務的工作階段",
+  "vikunja_hide_sessions": "隱藏工作階段",
+  "vikunja_sessions_loading": "正在載入工作階段...",
+  "vikunja_sessions_failed": "無法載入工作階段:{error}",
+  "vikunja_sessions_truncated": "僅顯示最新的工作階段",
+  "vikunja_this_session": "此工作階段",
+  "vikunja_untitled_session": "未命名工作階段",
+  "vikunja_links_failed": "無法載入 Vikunja 任務連結:{error}"
+}

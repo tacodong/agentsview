@@ -1541,3 +1541,150 @@ func TestClaudeLaunchedChildKeepsInFileForksDelegated(t *testing.T) {
 		assert.Equal(t, RelSubagent, r.Session.RelationshipType, r.Session.ID)
 	}
 }
+
+// resumeCopyChain writes a resume of a resume as Claude Desktop does: each
+// resumed transcript opens with the earlier conversation copied unchanged,
+// every line keeping the sessionId of the session that wrote it, and then
+// continues under its own sessionId. Its derived-from record pairs each
+// fork with a clear entry, so the record names no parent. parentDir and
+// childDir hold parent-1111 and child-2222; grand-0000 sits beside the
+// parent.
+func resumeCopyChain(t *testing.T, parentDir, childDir string) string {
+	t.Helper()
+	grand := []string{
+		lineageUserLine("g1", "", "2026-01-01T10:00:00Z", "grand-0000", "", "grand question"),
+		lineageAssistantLine("g2", "g1", "2026-01-01T10:00:05Z", "grand-0000", "", "msg_g", "grand answer", 20),
+	}
+	parentOwn := []string{
+		lineageUserLine("p1", "g2", "2026-01-01T11:00:00Z", "parent-1111", "", "parent question"),
+		lineageAssistantLine("p2", "p1", "2026-01-01T11:00:05Z", "parent-1111", "", "msg_p", "parent answer", 30),
+	}
+	childOwn := []string{
+		lineageUserLine("c1", "p2", "2026-01-01T12:00:00Z", "child-2222", "", "child question"),
+		lineageAssistantLine("c2", "c1", "2026-01-01T12:00:05Z", "child-2222", "", "msg_c", "child answer", 7),
+	}
+	join := func(groups ...[]string) string {
+		var lines []string
+		for _, g := range groups {
+			lines = append(lines, g...)
+		}
+		return strings.Join(lines, "\n") + "\n"
+	}
+	clearedFork := []string{lineageDerivedFromLine("child-2222",
+		"fork:grand-0000", "clear:grand-0000", "fork:parent-1111", "clear:parent-1111")}
+	require.NoError(t, os.WriteFile(filepath.Join(parentDir, "grand-0000.jsonl"), []byte(join(grand)), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(parentDir, "parent-1111.jsonl"), []byte(join(grand, parentOwn)), 0o644))
+	// The copy also carries the ancestors' uuid-less records under their
+	// sessionId, interleaved after the resumed session's own head records.
+	childHead := []string{
+		`{"type":"custom-title","customTitle":"child title","sessionId":"child-2222"}`,
+		grand[0],
+		`{"type":"queue-operation","operation":"enqueue","timestamp":"2026-01-01T10:00:01Z","sessionId":"grand-0000","content":"grand question"}`,
+		`{"type":"custom-title","customTitle":"parent title","sessionId":"parent-1111"}`,
+		grand[1],
+	}
+	childPath := filepath.Join(childDir, "child-2222.jsonl")
+	require.NoError(t, os.WriteFile(childPath, []byte(join(clearedFork, childHead, parentOwn, childOwn)), 0o644))
+	return childPath
+}
+
+func TestClaudeResumeCopyTrimsAndLinksNearestParent(t *testing.T) {
+	t.Parallel()
+	for name, sameDir := range map[string]bool{
+		"same project directory":    true,
+		"another project directory": false,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			root := t.TempDir()
+			parentDir := filepath.Join(root, "-home-user-proj")
+			childDir := parentDir
+			if !sameDir {
+				childDir = filepath.Join(root, "-home-user-scratch")
+			}
+			require.NoError(t, os.MkdirAll(parentDir, 0o755))
+			require.NoError(t, os.MkdirAll(childDir, 0o755))
+			childPath := resumeCopyChain(t, parentDir, childDir)
+
+			results, excluded, err := claudeParseFile(t.Context(),
+				childPath, "my_app", "local",
+				claudeParseOptions{siblingLineage: true},
+			)
+			require.NoError(t, err)
+			require.Len(t, results, 1)
+			assert.Empty(t, excluded)
+			sess := results[0].Session
+			assert.Equal(t, "parent-1111", sess.ParentSessionID)
+			assert.Equal(t, RelContinuation, sess.RelationshipType)
+			require.Len(t, results[0].Messages, 2)
+			assert.Equal(t, "child question", results[0].Messages[0].Content)
+			assert.Equal(t, "child answer", results[0].Messages[1].Content)
+			assert.Equal(t, 7, sess.TotalOutputTokens)
+			assert.Equal(t, "child title", sess.SessionName)
+			wantStart := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+			assert.True(t, sess.StartedAt.Equal(wantStart), "StartedAt = %v", sess.StartedAt)
+		})
+	}
+}
+
+func TestClaudeResumeCopyOfOriginalTrimsAgainstIt(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	childPath := resumeCopyChain(t, dir, dir)
+	parentPath := filepath.Join(dir, "parent-1111.jsonl")
+
+	results, _, err := claudeParseFile(t.Context(),
+		parentPath, "my_app", "local",
+		claudeParseOptions{siblingLineage: true},
+	)
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	assert.Equal(t, "grand-0000", results[0].Session.ParentSessionID)
+	require.Len(t, results[0].Messages, 2)
+	assert.Equal(t, "parent question", results[0].Messages[0].Content)
+	assert.Equal(t, 30, results[0].Session.TotalOutputTokens)
+	require.FileExists(t, childPath)
+}
+
+func TestClaudeResumeCopyKeepsRowsItsParentLacks(t *testing.T) {
+	t.Parallel()
+	// Without the parent transcript the copied turns exist nowhere else in
+	// the archive, so they stay; the nearest parent is still linked.
+	dir := t.TempDir()
+	childPath := resumeCopyChain(t, dir, dir)
+	require.NoError(t, os.Remove(filepath.Join(dir, "parent-1111.jsonl")))
+
+	results, _, err := claudeParseFile(t.Context(),
+		childPath, "my_app", "local",
+		claudeParseOptions{siblingLineage: true},
+	)
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	assert.Equal(t, "parent-1111", results[0].Session.ParentSessionID)
+	assert.Len(t, results[0].Messages, 6)
+}
+
+func TestClaudeResumeCopyWithoutOwnLineKeepsFirstSessionLink(t *testing.T) {
+	t.Parallel()
+	// Until the resumed session writes a line of its own, nothing in the
+	// transcript says which copied session it continues.
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "grand-0000.jsonl"), []byte(strings.Join([]string{
+		lineageUserLine("g1", "", "2026-01-01T10:00:00Z", "grand-0000", "", "grand question"),
+		lineageAssistantLine("g2", "g1", "2026-01-01T10:00:05Z", "grand-0000", "", "msg_g", "grand answer", 20),
+	}, "\n")+"\n"), 0o644))
+	childPath := filepath.Join(dir, "child-2222.jsonl")
+	require.NoError(t, os.WriteFile(childPath, []byte(strings.Join([]string{
+		lineageUserLine("g1", "", "2026-01-01T10:00:00Z", "grand-0000", "", "grand question"),
+		lineageAssistantLine("g2", "g1", "2026-01-01T10:00:05Z", "grand-0000", "", "msg_g", "grand answer", 20),
+	}, "\n")+"\n"), 0o644))
+
+	results, _, err := claudeParseFile(t.Context(),
+		childPath, "my_app", "local",
+		claudeParseOptions{siblingLineage: true},
+	)
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	assert.Equal(t, "grand-0000", results[0].Session.ParentSessionID)
+	assert.Len(t, results[0].Messages, 2)
+}

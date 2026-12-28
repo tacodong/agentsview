@@ -137,7 +137,8 @@ describe("summaryForDateRange", () => {
       cacheCreationTokens: 5,
       uncachedInputTokens: 150,
       outputTokens: 15,
-      hitRate: 2 / 3,
+      // 300 read of 150 uncached + 5 written + 300 read.
+      hitRate: 300 / 455,
       savingsVsUncached: { microdollars: 0 },
     });
     expect(derived.comparison).toBeUndefined();

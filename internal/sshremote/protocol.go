@@ -16,12 +16,15 @@ const (
 	OpManifest       Op = "manifest"
 	OpArchive        Op = "archive"
 	OpOriginMetadata Op = "origin-metadata"
+	// OpFleet summarizes recent sessions as metadata only, for the fleet
+	// view. It sends no transcript text; see package fleet.
+	OpFleet Op = "fleet"
 )
 
 // ParseOp validates a command-line operation name.
 func ParseOp(name string) (Op, error) {
 	switch op := Op(name); op {
-	case OpTargets, OpManifest, OpArchive, OpOriginMetadata:
+	case OpTargets, OpManifest, OpArchive, OpOriginMetadata, OpFleet:
 		return op, nil
 	default:
 		return "", fmt.Errorf("unknown remote-sync operation %q", name)

@@ -707,6 +707,13 @@ type sessionUsageResponse struct {
 	// RecordedCost compares cost with the cost the agent recorded; present
 	// only with breakdown=true and when a row carries a recorded cost.
 	RecordedCost *db.SessionRecordedCost `json:"recorded_cost,omitempty"`
+	// CacheUse is the prompt-cache share of input; present with
+	// breakdown=true, over this response's rows, and with rollup=true, over
+	// the session and its subagents. This field and the rows'
+	// cache_hit_rate are hidden from the OpenAPI contract so these
+	// fork-only additions leave its digest, and the API version records
+	// that track it, as upstream has them.
+	CacheUse *db.SessionCacheUse `json:"cache_use,omitempty" hidden:"true"`
 	// SessionTotal is the usage total the agent recorded for the session
 	// as a whole; see db.SessionUsage.SessionTotal.
 	SessionTotal        *db.SessionUsageTotal `json:"session_total,omitempty"`
@@ -740,6 +747,7 @@ type sessionUsageBreakdownResponse struct {
 	OutputTokens             int         `json:"output_tokens"`
 	CacheCreationInputTokens int         `json:"cache_creation_input_tokens"`
 	CacheReadInputTokens     int         `json:"cache_read_input_tokens"`
+	CacheHitRate             *float64    `json:"cache_hit_rate,omitempty" hidden:"true"`
 	WebSearchRequests        int         `json:"web_search_requests,omitzero"`
 	Cost                     money.Money `json:"cost"`
 	HasCost                  bool        `json:"has_cost"`
@@ -788,6 +796,7 @@ func newSessionUsageHumaResponse(usage *db.SessionUsage) sessionUsageResponse {
 			OutputTokens:             entry.OutputTokens,
 			CacheCreationInputTokens: entry.CacheCreationInputTokens,
 			CacheReadInputTokens:     entry.CacheReadInputTokens,
+			CacheHitRate:             entry.CacheHitRate,
 			WebSearchRequests:        entry.WebSearchRequests,
 			Cost:                     entry.Cost,
 			HasCost:                  entry.HasCost,
@@ -813,6 +822,7 @@ func newSessionUsageHumaResponse(usage *db.SessionUsage) sessionUsageResponse {
 		SubagentCount:     usage.SubagentCount,
 		Breakdown:         breakdown,
 		RecordedCost:      usage.RecordedCost,
+		CacheUse:          usage.CacheUse,
 		SessionTotal:      usage.SessionTotal,
 		ServerRunning:     true,
 		PlanUsage:         usage.PlanUsage.PlanUsageView(),
@@ -898,6 +908,8 @@ func (s *Server) exactSessionUsage(
 		if rollup.Usage.RecordedCost, err = db.SummarizeRecordedCost(rollup.Usage.Breakdown); err != nil {
 			return nil, sessionUsageQueryError(err)
 		}
+		db.SummarizeCacheUse(rollup.Usage.Breakdown) // sets each row's rate
+		rollup.Usage.CacheUse = rollup.CacheUse
 		body := newSessionUsageHumaResponse(rollup.Usage)
 		if rollup.HasCost {
 			body.RollupCost = &rollup.Cost
@@ -927,6 +939,7 @@ func (s *Server) exactSessionUsage(
 		if usage.RecordedCost, err = db.SummarizeRecordedCost(usage.Breakdown); err != nil {
 			return nil, sessionUsageQueryError(err)
 		}
+		usage.CacheUse = db.SummarizeCacheUse(usage.Breakdown)
 	}
 	if usage == nil {
 		return nil, &sessionUsageError{

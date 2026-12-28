@@ -1,0 +1,40 @@
+{
+  "nav_fleet": "Parc",
+  "fleet_title": "Parc",
+  "fleet_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sessions actives au cours de la dernière {countLabel} heure sur chacune de vos machines. Seules les métadonnées passent d'une machine à l'autre ; les transcriptions restent là où elles ont été enregistrées.",
+        "countPlural=other": "Sessions actives au cours des {countLabel} dernières heures sur chacune de vos machines. Seules les métadonnées passent d'une machine à l'autre ; les transcriptions restent là où elles ont été enregistrées."
+      }
+    }
+  ],
+  "fleet_loading": "Chargement du parc...",
+  "fleet_refresh": "Actualiser",
+  "fleet_this_machine": "Cette machine",
+  "fleet_state_pending": "Récupération",
+  "fleet_state_error": "Échec de la récupération",
+  "fleet_fetched": "mis à jour {time}",
+  "fleet_last_good": "Sessions issues de la dernière récupération réussie.",
+  "fleet_truncated": "Plus de sessions étaient actives qu'une récupération n'en couvre ; les plus anciennes manquent.",
+  "fleet_pending_desc": "Récupération des sessions de cette machine par SSH. La première peut prendre une minute, le temps d'y installer agentsview.",
+  "fleet_no_sessions": "Aucune session sur cette période",
+  "fleet_no_hosts": "Seule cette machine est listée. Ajoutez des entrées [[fleet_hosts]] à config.toml pour voir vos autres machines.",
+  "fleet_group_needs": "Vous attendent",
+  "fleet_group_active": "Actives",
+  "fleet_group_finished": "Terminées ou silencieuses",
+  "fleet_messages": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countLabel} message",
+        "countPlural=other": "{countLabel} messages"
+      }
+    }
+  ],
+  "fleet_open_session": "Ouvrir la session",
+  "fleet_remote_session": "Session sur {machine} ; sa transcription reste sur cette machine"
+}

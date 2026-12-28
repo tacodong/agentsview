@@ -1,0 +1,23 @@
+{
+  "vikunja_tasks": "Vikunja tapşırıqları",
+  "vikunja_open_task": "Tapşırıq #{id}-i Vikunja-da aç",
+  "vikunja_open_task_titled": "“{title}” (#{id}) tapşırığını Vikunja-da aç",
+  "vikunja_task_done": "tamamlanıb",
+  "vikunja_source_agent": "Agent bu tapşırığı Vikunja vasitəsilə dəyişdi",
+  "vikunja_source_manual": "Əl ilə bağlanıb",
+  "vikunja_link_task": "Tapşırığı bağla",
+  "vikunja_link_placeholder": "Tapşırıq nömrəsi və ya URL",
+  "vikunja_link_submit": "Bağla",
+  "vikunja_link_cancel": "Ləğv et",
+  "vikunja_link_invalid": "Tapşırıq nömrəsi, #nömrə və ya tapşırıq URL-i daxil edin",
+  "vikunja_link_failed": "Bağlantını dəyişmək mümkün olmadı: {error}",
+  "vikunja_unlink": "Tapşırıq #{id} ilə əl ilə qurulan bağlantını sil",
+  "vikunja_show_sessions": "Bu tapşırığın sessiyaları",
+  "vikunja_hide_sessions": "Sessiyaları gizlət",
+  "vikunja_sessions_loading": "Sessiyalar yüklənir...",
+  "vikunja_sessions_failed": "Sessiyaları yükləmək mümkün olmadı: {error}",
+  "vikunja_sessions_truncated": "Yalnız ən yeni sessiyalar göstərilir",
+  "vikunja_this_session": "bu sessiya",
+  "vikunja_untitled_session": "Adsız sessiya",
+  "vikunja_links_failed": "Vikunja tapşırıq bağlantılarını yükləmək mümkün olmadı: {error}"
+}

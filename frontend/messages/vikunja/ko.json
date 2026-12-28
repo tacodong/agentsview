@@ -1,0 +1,23 @@
+{
+  "vikunja_tasks": "Vikunja 작업",
+  "vikunja_open_task": "Vikunja에서 작업 #{id} 열기",
+  "vikunja_open_task_titled": "Vikunja에서 “{title}”(#{id}) 열기",
+  "vikunja_task_done": "완료",
+  "vikunja_source_agent": "에이전트가 Vikunja를 통해 이 작업을 변경했습니다",
+  "vikunja_source_manual": "수동으로 연결됨",
+  "vikunja_link_task": "작업 연결",
+  "vikunja_link_placeholder": "작업 번호 또는 URL",
+  "vikunja_link_submit": "연결",
+  "vikunja_link_cancel": "취소",
+  "vikunja_link_invalid": "작업 번호, #번호 또는 작업 URL을 입력하세요",
+  "vikunja_link_failed": "연결을 변경할 수 없습니다: {error}",
+  "vikunja_unlink": "작업 #{id}에 대한 수동 연결 제거",
+  "vikunja_show_sessions": "이 작업의 세션",
+  "vikunja_hide_sessions": "세션 숨기기",
+  "vikunja_sessions_loading": "세션을 불러오는 중...",
+  "vikunja_sessions_failed": "세션을 불러올 수 없습니다: {error}",
+  "vikunja_sessions_truncated": "최신 세션만 표시됩니다",
+  "vikunja_this_session": "이 세션",
+  "vikunja_untitled_session": "제목 없는 세션",
+  "vikunja_links_failed": "Vikunja 작업 링크를 불러올 수 없습니다: {error}"
+}

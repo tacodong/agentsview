@@ -90,6 +90,24 @@ describe("SessionItem identity", () => {
     expect(document.querySelector(".session-name")?.textContent).toBe("Loaded title");
   });
 
+  it("shows the branch of a worktree session once its details load", () => {
+    mountSession({ is_index_only: true });
+    expect(document.querySelector(".session-checkout .checkout")).toBeNull();
+    sessions.details.set("session", {
+      ...baseSession,
+      is_automated: false,
+      cwd: "/r/project/.claude/worktrees/brave-otter",
+      git_branch: "claude/brave-otter",
+    });
+    flushSync();
+    const checkout = document.querySelector<HTMLElement>(".session-checkout .checkout")!;
+    expect(checkout.querySelector(".checkout-text")?.textContent).toBe("brave-otter");
+    expect(checkout.title).toContain("Branch: claude/brave-otter");
+    expect(checkout.title).toContain("Worktree: brave-otter (derived from the folder path)");
+    // The project still leads the line.
+    expect(document.querySelector(".session-project")?.textContent).toBe("project");
+  });
+
   it("renders the session label and puts the entrypoint in the agent tooltip", () => {
     sessions.machineLabels = { "installation-a": "Workstation A" };
     mountSession({

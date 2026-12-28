@@ -1382,6 +1382,7 @@ agentsview session usage <id> [--format json] [--own-only] [--no-sync] [--wait]
 | `breakdown`             | Per-step usage rows ordered by timestamp across all included sessions (the queried session wins ties); when a reported session total exists, row costs are estimated allocations that sum to it; CLI JSON always includes them (added in 0.37.1) |
 | `model_aliases`         | REST only (API version 53+); omitted when `[model_aliases]` is empty. Maps reported model names to configured display groups for the web UI while `models` and `breakdown` keep the reported names                                             |
 | `recorded_cost`         | Present with the breakdown when at least one row carries a cost the agent recorded itself. `recorded` sums those figures, `computed` is AgentsView's cost for the same rows, `difference` is `computed` minus `recorded`, and `rows`, `fallback_rows` (rows priced by the agent's figure because the catalog has no rate) and `unpriced_rows` count them. The human output shows it as an `Agent cost:` line |
+| `cache_use`             | Present with the breakdown, and with `rollup=true`, when the session has usage rows. `hit_rate` is `cache_read_tokens` divided by all prompt input (`uncached_input_tokens + cache_write_tokens + cache_read_tokens`), from 0 to 1, and is omitted when no row has cache data. `rows` counts the usage rows and `rows_without_cache_data` the ones left out of the figures; `models` repeats the fields per model. With `rollup=true` it covers the session and its subagents; otherwise it covers the rows in `breakdown`, whose `cache_hit_rate` is each row's own share. The human output shows it as `Cache hit:` lines. See [Cache hit rate](/docs/token-usage/#cache-hit-rate-per-session) |
 | `session_total`         | Present when the agent recorded a total for the whole session (Claude Code `cost-state`). `source`, `subagent_scope` (`included`, `excluded`, or omitted when unknown), `cost`, `incomplete` when the agent could not price every model, and per-model `models` token counts and costs. It overlaps the usage rows, so it is never part of `cost` or the token totals; compare it with a result that includes subagents when `subagent_scope` is `included`. The human output shows it as an `Agent total:` line |
 | `server_running`        | `true` when the report came from an already-running daemon                                                                                                                                                                                       |
 | `refresh_incomplete`   | Present as `true` when a requested source refresh was refused or failed; the result still contains archived totals                                                                                                                                 |
@@ -1438,6 +1439,7 @@ Peak ctx:      84000
 Subagents:     2 (included)
 Cost:          ~$2.41 (claude-opus-4-7)
 Agent total:   $2.38 for the session, including subagents
+Cache hit:     97.9% (uncached 2000, cache write 1200, cache read 151000)
 ```
 
 The `Subagents` line appears only when the figures cover subagent transcripts.

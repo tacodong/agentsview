@@ -1,0 +1,40 @@
+{
+  "nav_fleet": "Flota",
+  "fleet_title": "Flota",
+  "fleet_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Sesiones activas en la última {countLabel} hora en cada una de tus máquinas. Solo los metadatos cruzan entre máquinas; las transcripciones se quedan donde se grabaron.",
+        "countPlural=other": "Sesiones activas en las últimas {countLabel} horas en cada una de tus máquinas. Solo los metadatos cruzan entre máquinas; las transcripciones se quedan donde se grabaron."
+      }
+    }
+  ],
+  "fleet_loading": "Cargando la flota...",
+  "fleet_refresh": "Actualizar",
+  "fleet_this_machine": "Esta máquina",
+  "fleet_state_pending": "Obteniendo",
+  "fleet_state_error": "Error al obtener",
+  "fleet_fetched": "actualizado {time}",
+  "fleet_last_good": "Se muestran las sesiones de la última obtención correcta.",
+  "fleet_truncated": "Hubo más sesiones activas de las que cubre una obtención, así que faltan las más antiguas.",
+  "fleet_pending_desc": "Obteniendo las sesiones de esta máquina por SSH. La primera vez puede tardar un minuto mientras se instala agentsview allí.",
+  "fleet_no_sessions": "No hay sesiones en este periodo",
+  "fleet_no_hosts": "Solo aparece esta máquina. Añade entradas [[fleet_hosts]] a config.toml para ver tus otras máquinas.",
+  "fleet_group_needs": "Te necesitan",
+  "fleet_group_active": "Activas",
+  "fleet_group_finished": "Terminadas o en silencio",
+  "fleet_messages": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countLabel} mensaje",
+        "countPlural=other": "{countLabel} mensajes"
+      }
+    }
+  ],
+  "fleet_open_session": "Abrir sesión",
+  "fleet_remote_session": "Sesión en {machine}; su transcripción se queda en esa máquina"
+}

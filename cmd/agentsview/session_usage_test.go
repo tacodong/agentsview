@@ -344,3 +344,26 @@ func TestRenderSessionUsageHuman_AgentSessionTotal(t *testing.T) {
 	assert.Contains(t, b.String(),
 		"Agent total:   $1.25 for the session, including subagents; the agent could not price every model")
 }
+
+func TestRenderSessionUsageHuman_CacheUse(t *testing.T) {
+	rate := 0.9
+	claude := db.CacheUseTotals{
+		HitRate: &rate, UncachedInputTokens: 40, CacheWriteTokens: 60, CacheReadTokens: 900, Rows: 5,
+	}
+	total := claude
+	total.Rows, total.RowsWithoutCacheData = 12, 7
+	out := &sessionUsageOutput{SessionID: "claude:s1", Agent: "claude", HasTokenData: true}
+	out.CacheUse = &db.SessionCacheUse{
+		CacheUseTotals: total,
+		Models: []db.SessionModelCacheUse{
+			{Model: "claude-opus-5-5", CacheUseTotals: claude},
+			{Model: "sol", CacheUseTotals: db.CacheUseTotals{Rows: 7, RowsWithoutCacheData: 7}},
+		},
+	}
+	var b strings.Builder
+	require.NoError(t, renderSessionUsageHuman(&b, out))
+	assert.Contains(t, b.String(),
+		"Cache hit:     90.0% (uncached 40, cache write 60, cache read 900); 7 of 12 steps left out, no cache data\n"+
+			"               claude-opus-5-5: 90.0% (uncached 40, cache write 60, cache read 900)\n"+
+			"               sol: n/a (no cache data recorded)\n")
+}

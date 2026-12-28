@@ -1,0 +1,40 @@
+{
+  "nav_fleet": "机群",
+  "fleet_title": "机群",
+  "fleet_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "你每台机器上过去 {countLabel} 小时内活跃的会话。机器之间只传送元数据，对话记录保留在记录它的机器上。",
+        "countPlural=other": "你每台机器上过去 {countLabel} 小时内活跃的会话。机器之间只传送元数据，对话记录保留在记录它的机器上。"
+      }
+    }
+  ],
+  "fleet_loading": "正在加载机群...",
+  "fleet_refresh": "刷新",
+  "fleet_this_machine": "本机",
+  "fleet_state_pending": "正在获取",
+  "fleet_state_error": "获取失败",
+  "fleet_fetched": "{time}更新",
+  "fleet_last_good": "显示的是上次成功获取的会话。",
+  "fleet_truncated": "活跃会话多于一次获取的上限，最早的会话未包含在内。",
+  "fleet_pending_desc": "正在通过 SSH 获取这台机器的会话。首次获取需要在那里安装 agentsview，可能要一分钟。",
+  "fleet_no_sessions": "此时段内没有会话",
+  "fleet_no_hosts": "这里只列出了本机。在 config.toml 中添加 [[fleet_hosts]] 条目即可查看你的其他机器。",
+  "fleet_group_needs": "需要你处理",
+  "fleet_group_active": "进行中",
+  "fleet_group_finished": "已结束或静默",
+  "fleet_messages": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countLabel} 条消息",
+        "countPlural=other": "{countLabel} 条消息"
+      }
+    }
+  ],
+  "fleet_open_session": "打开会话",
+  "fleet_remote_session": "{machine} 上的会话；对话记录保留在那台机器上"
+}

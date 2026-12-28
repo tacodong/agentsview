@@ -4052,18 +4052,47 @@ func messageRangeTotalsTx(ctx context.Context,
 	tx *sql.Tx, sessionID string, fromOrdinal int,
 ) (messageRangeTotals, error) {
 	var t messageRangeTotals
+	// A Claude response counts once, at its largest output (see
+	// parser.ResponseOutputTotal). The range's output is what it adds to
+	// the rows before fromOrdinal: its other rows in full, and for each
+	// response, the amount its largest output in the range exceeds the
+	// largest the earlier rows store. The earlier rows are the same for
+	// the removed and the inserted range, so the difference of the two
+	// adjusts the session total exactly. The earlier rows are read through
+	// idx_messages_claude_snapshot, whose predicate the lookup restates.
 	err := tx.QueryRowContext(ctx, `
 		SELECT COUNT(*),
 			COALESCE(SUM(role = 'user' AND is_system = 0
 				AND source_subtype <> 'tool_result'), 0),
 			COALESCE(SUM(CASE WHEN has_output_tokens != 0
-				THEN output_tokens ELSE 0 END), 0),
+				AND NOT (`+claudeResponseOutputRows+`)
+				THEN output_tokens ELSE 0 END), 0) + (
+				SELECT COALESCE(SUM(MAX(0, r.output_tokens - COALESCE((
+					SELECT MAX(p.output_tokens) FROM messages p
+					WHERE p.claude_message_id = r.claude_message_id
+					  AND p.claude_request_id = r.claude_request_id
+					  AND p.session_id = ? AND p.ordinal < ?
+					  AND p.has_output_tokens != 0
+					  AND p.token_usage != '' AND p.model != ''
+					  AND p.model != '<synthetic>'
+					  AND p.claude_message_id != ''
+				), 0))), 0)
+				FROM (
+					SELECT claude_message_id, claude_request_id,
+						MAX(output_tokens) AS output_tokens
+					FROM messages
+					WHERE session_id = ? AND ordinal >= ?
+					  AND`+claudeResponseOutputRows+`
+					GROUP BY claude_message_id, claude_request_id
+				) r
+			),
 			COALESCE(MAX(has_output_tokens != 0), 0),
 			COALESCE(MAX(CASE WHEN has_context_tokens != 0
 				THEN context_tokens END), 0),
 			COALESCE(MAX(has_context_tokens != 0), 0)
 		FROM messages
 		WHERE session_id = ? AND ordinal >= ?`,
+		sessionID, fromOrdinal, sessionID, fromOrdinal,
 		sessionID, fromOrdinal,
 	).Scan(&t.count, &t.userCount, &t.outputTokens,
 		&t.hasOutput, &t.peakContext, &t.hasContext)

@@ -1,0 +1,12 @@
+{
+  "checkout_branch": "브랜치",
+  "checkout_worktree": "워크트리",
+  "checkout_detached": "분리된 HEAD",
+  "checkout_tooltip_branch": "브랜치: {branch}",
+  "checkout_tooltip_detached": "분리된 HEAD",
+  "checkout_tooltip_no_branch": "기록된 브랜치 없음",
+  "checkout_tooltip_worktree": "워크트리: {worktree} (폴더 경로에서 추정)",
+  "checkout_tooltip_folder": "폴더: {folder}",
+  "checkout_worktree_derived": "연결된 워크트리, 폴더 경로에서 추정",
+  "checkout_copy_branch": "브랜치 복사: {value}"
+}

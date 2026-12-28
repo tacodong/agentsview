@@ -4,6 +4,7 @@ import {
   type DbCaptureCoverageView,
   type DbPlanUsageView,
 } from "../../api/generated/index";
+import type { CacheHitRateField, CacheUseFields, SessionCacheUse } from "../../api/cacheUse.js";
 import { ApiError, isAbortError } from "../../api/runtime.js";
 import { m } from "../../i18n/index.js";
 import type { Money } from "../../money.js";
@@ -15,7 +16,7 @@ import { normalizeMessagePreview } from "../../utils/messages.js";
 import { describeCaptureCoverage, describePlanUsage } from "../../utils/planUsage.js";
 import { sessionDisplayId } from "../../utils/sessionDisplayId.js";
 
-export interface SessionUsageBreakdownEntry {
+export interface SessionUsageBreakdownEntry extends CacheHitRateField {
   ordinal: number;
   message_ordinal?: number;
   source: string;
@@ -79,6 +80,9 @@ export class SessionUsage {
   // cost; null until it answers or when the session has none.
   planUsage = $state<DbPlanUsageView | null>(null);
   captureCoverage = $state<DbCaptureCoverageView | null>(null);
+  // Prompt-cache share over the session and its subagents; null until the
+  // usage read answers or when the session has no usage rows.
+  cacheUse = $state<SessionCacheUse | null>(null);
   loaded = $state(false);
   // Title of the thread this one is counted under, once read.
   rootTitle = $state<string | null>(null);
@@ -87,6 +91,7 @@ export class SessionUsage {
   breakdownOpen = $state(false);
   breakdownLoading = $state(false);
   planUsageOpen = $state(false);
+  cacheUseOpen = $state(false);
 
   private readonly costRead = new LatestRead();
   private readonly breakdownRead = new LatestRead();
@@ -213,6 +218,8 @@ export class SessionUsage {
     this.captureCoverage = null;
     this.loaded = false;
     this.planUsageOpen = false;
+    this.cacheUse = null;
+    this.cacheUseOpen = false;
   }
 
   private resetBreakdown() {
@@ -275,6 +282,7 @@ export class SessionUsage {
         this.breakdownCount = res.breakdown_count ?? 0;
         this.planUsage = res.plan_usage ?? null;
         this.captureCoverage = res.capture_coverage ?? null;
+        this.cacheUse = (res as CacheUseFields).cache_use ?? null;
         modelAliases.set(res.model_aliases);
         this.loaded = true;
       })

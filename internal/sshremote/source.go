@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"sync"
 
+	"go.kenn.io/agentsview/internal/fleet"
 	"go.kenn.io/agentsview/internal/remotesync"
 	syncpkg "go.kenn.io/agentsview/internal/sync"
 )
@@ -323,4 +324,13 @@ func decodeZstd(r io.Reader, decode func(io.Reader) error) error {
 		return fmt.Errorf("read past response: %w", err)
 	}
 	return nil
+}
+
+// Fleet fetches the remote machine's metadata-only fleet snapshot.
+func (s *Source) Fleet(ctx context.Context) (fleet.Snapshot, error) {
+	var snap fleet.Snapshot
+	err := s.call(ctx, OpFleet, serveRequest{}, func(r io.Reader) error {
+		return json.UnmarshalRead(r, &snap)
+	})
+	return snap, err
 }

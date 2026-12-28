@@ -68,14 +68,14 @@ func TestComputeCacheStats_ZeroTotalsIsZero(t *testing.T) {
 }
 
 func TestComputeCacheStats_HitRate(t *testing.T) {
-	// 800 cache reads, 200 uncached inputs -> 0.80 hit rate. The
-	// HitRate denominator is cacheRead + input where input is already
-	// the uncached portion.
+	// The denominator is all prompt input: input is already the uncached
+	// portion, and cache writes missed the cache too.
 	cs := computeCacheStats(db.UsageTotals{
-		InputTokens:     200,
-		CacheReadTokens: 800,
+		InputTokens:         200,
+		CacheCreationTokens: 600,
+		CacheReadTokens:     800,
 	})
-	assert.InDelta(t, 0.80, cs.HitRate, 1e-9)
+	assert.InDelta(t, 0.50, cs.HitRate, 1e-9)
 }
 
 func TestComputeCacheStats_UncachedPassesInputThrough(t *testing.T) {

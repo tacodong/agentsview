@@ -211,13 +211,15 @@ func ApplySessionMessageDerivedFieldsContext(
 func MessageTokenTotalsContext(
 	ctx context.Context, messages []db.Message,
 ) (totalOutput int, hasOutput bool, peakContext int, hasContext bool, err error) {
+	var output parser.ResponseOutputTotal
 	for _, message := range messages {
 		if err = ctx.Err(); err != nil {
 			return
 		}
 		if message.HasOutputTokens {
 			hasOutput = true
-			totalOutput += message.OutputTokens
+			output.Add(message.ClaudeMessageID, message.ClaudeRequestID, message.OutputTokens)
+			totalOutput = output.Total()
 		}
 		if message.HasContextTokens {
 			hasContext = true

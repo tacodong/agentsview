@@ -1,0 +1,40 @@
+{
+  "nav_fleet": "フリート",
+  "fleet_title": "フリート",
+  "fleet_description": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "各マシンで過去 {countLabel} 時間にアクティブだったセッションです。マシン間で送られるのはメタデータだけで、トランスクリプトは記録されたマシンに残ります。",
+        "countPlural=other": "各マシンで過去 {countLabel} 時間にアクティブだったセッションです。マシン間で送られるのはメタデータだけで、トランスクリプトは記録されたマシンに残ります。"
+      }
+    }
+  ],
+  "fleet_loading": "フリートを読み込み中...",
+  "fleet_refresh": "更新",
+  "fleet_this_machine": "このマシン",
+  "fleet_state_pending": "取得中",
+  "fleet_state_error": "取得に失敗",
+  "fleet_fetched": "{time}に更新",
+  "fleet_last_good": "最後に取得に成功したセッションを表示しています。",
+  "fleet_truncated": "1 回の取得で扱える数より多くのセッションがアクティブだったため、古いものは含まれていません。",
+  "fleet_pending_desc": "SSH でこのマシンのセッションを取得しています。初回は agentsview をインストールするため 1 分ほどかかることがあります。",
+  "fleet_no_sessions": "この期間のセッションはありません",
+  "fleet_no_hosts": "このマシンだけが表示されています。ほかのマシンを表示するには config.toml に [[fleet_hosts]] を追加してください。",
+  "fleet_group_needs": "対応が必要",
+  "fleet_group_active": "アクティブ",
+  "fleet_group_finished": "完了または静止",
+  "fleet_messages": [
+    {
+      "declarations": ["input count", "input countLabel", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countLabel} 件のメッセージ",
+        "countPlural=other": "{countLabel} 件のメッセージ"
+      }
+    }
+  ],
+  "fleet_open_session": "セッションを開く",
+  "fleet_remote_session": "{machine} のセッション。トランスクリプトはそのマシンに残ります"
+}

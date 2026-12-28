@@ -20,6 +20,10 @@ func TestLocalBuildIdentities(t *testing.T) {
 	}{
 		{"v0.45.0", "v0.45.0", true},
 		{"0.45.0", "v0.45.0", true},
+		{"v0.52.0-fork.1", "v0.52.0-fork.1", true},
+		{"0.52.0-fork.12", "v0.52.0-fork.12", true},
+		{"v0.52.0-fork", "", false},
+		{"v0.52.0-rc.1", "", false},
 		{"dev", "", false},
 		{"v0.45.0-50-g86f100ea", "", false},
 		{"v0.45.0-50-g86f100ea-dirty", "", false},

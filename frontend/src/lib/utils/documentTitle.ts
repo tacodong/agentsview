@@ -22,6 +22,8 @@ export function documentTitle({
   } else {
     const labels: Record<Route, () => string> = {
       sessions: m.nav_sessions,
+      attention: m.nav_attention,
+      fleet: m.nav_fleet,
       usage: m.nav_usage,
       "token-usage": m.nav_usage,
       activity: m.nav_activity,
