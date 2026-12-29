@@ -283,7 +283,9 @@ describe("AttentionPage", () => {
     component = mount(AttentionPage, { target: document.body });
 
     await vi.waitFor(() =>
-      expect(document.querySelector('a[href="https://tasks.example.test/tasks/42"]')).not.toBeNull(),
+      expect(
+        document.querySelector('a[href="https://tasks.example.test/tasks/42"]'),
+      ).not.toBeNull(),
     );
     expect(mocks.getVikunjaLinks).toHaveBeenCalledWith(
       ["codex:q1", "claude:s1"],

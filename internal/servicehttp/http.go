@@ -1985,6 +1985,14 @@ func (b *httpBackend) sessionWebURL(id string) string {
 	return strings.TrimRight(base.String(), "/") + "/sessions/" + path
 }
 
+func commitLinkResponseError(response *http.Response, body []byte, err error) error {
+	err = serviceResponseError(response, body, err)
+	if errors.Is(err, errHTTPNotImplemented) {
+		return db.ErrCommitLinksUnavailable
+	}
+	return err
+}
+
 func (b *httpBackend) SessionCommits(ctx context.Context, id string) (*db.SessionCommitList, error) {
 	api, err := b.apiClient(b.client)
 	if err != nil {
@@ -1994,7 +2002,7 @@ func (b *httpBackend) SessionCommits(ctx context.Context, id string) (*db.Sessio
 	if response == nil {
 		return nil, err
 	}
-	if err := serviceResponseError(response.HTTPResponse, response.Body, err); err != nil {
+	if err := commitLinkResponseError(response.HTTPResponse, response.Body, err); err != nil {
 		return nil, err
 	}
 	return response.JSON200, nil
@@ -2018,7 +2026,7 @@ func (b *httpBackend) CommitSessions(ctx context.Context, shas []string, origin 
 	if response == nil {
 		return nil, err
 	}
-	if err := serviceResponseError(response.HTTPResponse, response.Body, err); err != nil {
+	if err := commitLinkResponseError(response.HTTPResponse, response.Body, err); err != nil {
 		return nil, err
 	}
 	return response.JSON200, nil

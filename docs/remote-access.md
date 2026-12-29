@@ -1,7 +1,7 @@
 ---
 title: Remote Access
 description: Access AgentsView from other devices on your network
-last_edited: 2026-12-16
+last_edited: 2026-12-22
 ---
 
 By default, AgentsView binds to `127.0.0.1`, so only your local machine can
@@ -340,6 +340,18 @@ exiting, and then ends. Nothing stays running on the remote. AgentsView
 compresses responses with zstd and turns off ssh compression so the stream is
 not compressed twice.
 
+Each SSH host decides which agent directories it sends. The remote reads its
+own `agents.<id>.dirs` settings and agent environment variables, and an
+environment variable wins over the setting. Those settings live in the remote's
+`config.toml`, in `~/.agentsview/` or the directory `AGENTSVIEW_DATA_DIR` names
+on the remote. The same settings on the collector don't apply to SSH hosts.
+Write remote dirs as absolute paths or `~/...`. To see which directories a host
+offered, check the collector's log for one `advertised roots` line per agent, or
+a `no agent roots advertised` line. The log is `debug.log` in the collector's
+data directory, or `<backend>-watch.log` there when a replica push watcher runs
+the sync. The line is written before any sessions transfer, so a later error can
+leave roots listed with nothing synced.
+
 ### Where the binary comes from
 
 At the start of each sync, one `ssh` call reports the remote platform and looks
@@ -538,6 +550,13 @@ sessions never enter the manifest, the archive, or the mirror:
   `workspaceStorage/<hash>/chatSessions/` and
   `globalStorage/{emptyWindowChatSessions,transferredChatSessions}/`, plus each
   exporting workspace's `workspace.json` for project attribution.
+- **Gemini CLI** exports only chat recordings under `tmp/<project>/chats/`, plus
+  `projects.json` and `trustedFolders.json` for project attribution.
+- **OpenCode** exports only its session databases, their write-ahead logs, and
+  the `storage/` directory.
+- **Antigravity** and **Antigravity CLI** export only `annotations/`,
+  `conversations/`, `brain/`, and the `conversation_summaries.db` files. The CLI
+  adds `implicit/`, `cache/`, and `history.jsonl`.
 - **Zed** exports `threads/threads.db` as a consistent SQLite snapshot taken
   with the online backup API, so committed write-ahead-log data arrives as one
   standalone database without `-wal` or `-shm` sidecars. Hermes state databases
@@ -795,10 +814,10 @@ returns `503` with a JSON body that has an `error` field set to
 for local archives but can be tight for large shared datasets.
 
 Long-running routes are exempt from this deadline. They include session and
-content search, session statistics, usage summaries, comparisons, and top
-sessions, activity report sessions, Kata status, single-session sync, archive
-maintenance, friction reviews, and conversation export. Cancelling a search
-request stops its search. A reverse proxy may impose its own timeout.
+content search, session statistics, usage summaries, hourly usage, comparisons,
+and top sessions, activity report sessions, Kata status, single-session sync,
+archive maintenance, friction reviews, and conversation export. Cancelling a
+search request stops its search. A reverse proxy may impose its own timeout.
 
 To raise the deadline, pass `--write-timeout` with a Go duration. Both the local
 SQLite server and the PostgreSQL read server accept this flag:

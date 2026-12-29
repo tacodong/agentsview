@@ -1,13 +1,18 @@
 # Fork maintenance for tacodong/agentsview. Upstream (kenn-io/agentsview)
 # never runs this file: every job is limited to the fork.
 #
-# Daily: merge upstream main into the fork's main. When upstream publishes a
-# release vX.Y.Z that has no fork build yet, apply the fork's changes (the
-# diff between upstream main and fork main) to that tag on a
-# fork/release-X.Y.Z branch, test it, build darwin-arm64, linux-amd64 and
-# linux-arm64, and publish vX.Y.Z-fork.N as a pre-release with SHA256SUMS.
-# Installing a new fork release stays attended (Workstation Manager pilot pin
-# and upgrade).
+# Daily: when upstream publishes a release that main does not contain, merge
+# that release into main's code on the fork/sync-candidate branch, test it and
+# build darwin-arm64, linux-amd64 and linux-arm64. Only then move main forward
+# and leave vX.Y.Z-fork.1 as a draft release. A merge conflict fails the run and
+# changes nothing. Upstream's unreleased commits are left alone: the fork runs
+# releases, and tracking them caused conflicts long before they shipped.
+#
+# The draft's Mac build is unsigned. Sign it on the Mac that holds the
+# certificate (Workstation Manager bin/sign-agentsview), replace the assets and
+# then publish. Installing a new fork release stays attended.
+#
+# To rebuild main for the same upstream release, run it by hand with revision N.
 #
 # automation-workflow:v1
 # {"owner":"Henry (tacodong)","outcome":"vikunja#289","source":"tacodong/agentsview:.github/workflows/fork-upstream.yml","scheduler":"github-actions","schedule":"23 3 * * *","timezone":"America/Los_Angeles","failure":"GitHub Actions failed-run email to the workflow's last committer","missed_run":{"reason":"no observer covers GitHub Actions schedules on this fork","owner":"Henry (tacodong)","expires":"2027-01-21T00:00:00Z"},"catalogue":{"reason":"xyOps does not discover GitHub Actions schedules","owner":"Henry (tacodong)","expires":"2027-01-21T00:00:00Z"}}
@@ -20,10 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       revision:
-        description: Fork build number N for vX.Y.Z-fork.N
-        default: '1'
-      release:
-        description: Upstream release tag to build (default is upstream's latest)
+        description: Fork build number N for vX.Y.Z-fork.N, to build main as it stands
         default: ''
 
 permissions:
@@ -39,7 +41,7 @@ env:
 
 jobs:
   sync:
-    name: Merge upstream and pick a release
+    name: Merge a new upstream release
     if: github.repository == 'tacodong/agentsview'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -53,53 +55,32 @@ jobs:
           ref: main
           fetch-depth: 0
           ssh-key: ${{ secrets.FORK_SYNC_PUSH_KEY }}
-      - name: Merge upstream main
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git remote add upstream "https://github.com/$UPSTREAM.git"
-          git fetch --quiet --tags upstream main
-          before=$(git rev-parse HEAD)
-          # A conflict fails this run before anything is pushed.
-          git merge --no-edit upstream/main
-          if [ "$(git rev-parse HEAD)" != "$before" ]; then
-            git push origin HEAD:main
-          fi
-      - name: Pick the upstream release to build
+      - name: Merge a new upstream release
         id: pick
         env:
           GH_TOKEN: ${{ github.token }}
-          REVISION: ${{ inputs.revision || '1' }}
-          RELEASE: ${{ inputs.release }}
+          REVISION: ${{ inputs.revision }}
         run: |
-          tag=${RELEASE:-$(gh release view -R "$UPSTREAM" --json tagName --jq .tagName)}
-          case "$tag" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "unexpected tag $tag"; exit 1 ;; esac
-          case "$REVISION" in *[!0-9]*|'') echo "revision must be a number"; exit 1 ;; esac
-          version="${tag#v}-fork.$REVISION"
-          if gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "v$version is already published"
-            echo build=false >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          branch="fork/release-${tag#v}"
-          if [ "$REVISION" = 1 ] && git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
-            # A failed earlier run left the branch: build it as it stands.
-            git fetch --quiet origin "$branch"
-            git checkout --quiet --detach FETCH_HEAD
+          case "$REVISION" in *[!0-9]*) echo "revision must be a number"; exit 1 ;; esac
+          tag=$(gh release view -R "$UPSTREAM" --json tagName --jq .tagName)
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "unexpected tag $tag"; exit 1; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --quiet --no-tags "https://github.com/$UPSTREAM.git" "refs/tags/$tag:refs/tags/$tag"
+          if git merge-base --is-ancestor "$tag" HEAD; then
+            if [ -z "$REVISION" ]; then
+              echo "main already contains $tag"
+              echo build=false >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
           else
-            # The fork's changes are everything main adds to upstream main,
-            # except this workflow.
-            git diff --binary upstream/main HEAD -- . \
-              ':(exclude).github/workflows/fork-upstream.yml' > "$RUNNER_TEMP/fork.patch"
-            git checkout --quiet --detach "$tag"
-            git apply --3way --index "$RUNNER_TEMP/fork.patch"
-            git commit --quiet -m "fork: apply tacodong/agentsview changes to $tag" \
-              -m "Fork changes from main $(git rev-parse --short origin/main)."
-            git push origin "HEAD:refs/heads/$branch"
+            # A conflict fails this run before anything is pushed.
+            git merge --no-edit -m "Merge upstream $tag" "$tag"
           fi
+          git push --force origin HEAD:refs/heads/fork/sync-candidate
           {
             echo build=true
-            echo "version=$version"
+            echo "version=${tag#v}-fork.${REVISION:-1}"
             echo "sha=$(git rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
 
@@ -108,7 +89,7 @@ jobs:
     needs: sync
     if: needs.sync.outputs.build == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -121,7 +102,14 @@ jobs:
       - name: Generate frontend, pricing snapshot and SQLite header
         run: make frontend pricing-snapshot
       - name: Test the fork's packages
-        run: make test TEST_PACKAGES='./internal/parser ./internal/sshremote' TEST_ARGS='-count=1'
+        run: |
+          packages='./docs/...'
+          for p in activity attention config db fleet parser server service sshremote sync vikunja; do
+            packages="$packages ./internal/$p"
+          done
+          make test TEST_PACKAGES="$packages" TEST_ARGS='-count=1'
+      - name: Test the frontend
+        run: make test-frontend
       - name: Pack generated sources
         run: |
           tar --exclude=.git --exclude=frontend/node_modules -czf "$RUNNER_TEMP/src.tar.gz" .
@@ -185,19 +173,30 @@ jobs:
           retention-days: 3
 
   publish:
-    name: Publish the fork release
+    name: Move main and draft the release
     needs: [sync, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.sync.outputs.sha }}
+          fetch-depth: 0
+          ssh-key: ${{ secrets.FORK_SYNC_PUSH_KEY }}
+      - name: Move main forward
+        env:
+          SHA: ${{ needs.sync.outputs.sha }}
+        run: |
+          # Refused when main gained commits during the run; run it again then.
+          git push origin "$SHA:refs/heads/main"
       - uses: actions/download-artifact@v8.0.2
         with:
           pattern: dist-*
           merge-multiple: true
           path: dist
-      - name: Publish
+      - name: Draft the release
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -210,8 +209,8 @@ jobs:
           printf '%s\n' \
             "Fork build of AgentsView $upstream for tacodong's own machines. Not an upstream release." \
             "" \
-            "Upstream $upstream plus the fork's changes on main (see the fork/release-${upstream#v} branch)." \
+            "Upstream $upstream plus the fork's changes on main." \
             "Assets: darwin-arm64, linux-amd64 and linux-arm64 (built against glibc 2.28), with SHA256SUMS." \
             "Built by the Fork upstream sync workflow, run $GITHUB_RUN_ID." > notes.md
-          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$SHA" --prerelease \
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$SHA" --draft --prerelease \
             --title "v$VERSION" --notes-file notes.md agentsview_*.tar.gz SHA256SUMS

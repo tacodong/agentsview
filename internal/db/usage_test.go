@@ -4979,6 +4979,7 @@ func TestGetSessionUsage_NotFound(t *testing.T) {
 }
 
 func TestGetSessionUsage_AICreditsCapability(t *testing.T) {
+	d := testDB(t)
 	parsertest.StubAgentDefs(t, parser.AgentDef{
 		Type:        parser.AgentType("ai-credit-agent"),
 		DisplayName: "AI Credit Agent",
@@ -4987,7 +4988,6 @@ func TestGetSessionUsage_AICreditsCapability(t *testing.T) {
 		},
 	})
 
-	d := testDB(t)
 	ctx := t.Context()
 	seedOpusPricing(t, d)
 
@@ -5149,6 +5149,7 @@ func TestCopilotReportedZeroCostSuppressesEstimate(t *testing.T) {
 // TestGetDailyUsage_CopilotAICredits verifies AI credits are computed from
 // agents with the parser AI-credit capability: costUSD / 0.01.
 func TestGetDailyUsage_CopilotAICredits(t *testing.T) {
+	d := testDB(t)
 	parsertest.StubAgentDefs(t, parser.AgentDef{
 		Type:        parser.AgentType("ai-credit-agent"),
 		DisplayName: "AI Credit Agent",
@@ -5157,7 +5158,6 @@ func TestGetDailyUsage_CopilotAICredits(t *testing.T) {
 		},
 	})
 
-	d := testDB(t)
 	ctx := t.Context()
 
 	require.NoError(t, d.UpsertModelPricing([]ModelPricing{

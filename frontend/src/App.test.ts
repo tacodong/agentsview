@@ -33,7 +33,8 @@ vi.mock("./lib/feature-flags.js", () => ({
 }));
 // @ts-ignore
 import App from "./App.svelte";
-import { findUserPromptOrdinal } from "./lib/utils/display-items.js";
+import { buildDisplayItems, findUserPromptOrdinal } from "./lib/utils/display-items.js";
+import { msg } from "./lib/utils/test-messages.js";
 import { requestUrl } from "./lib/test-support/request-url.js";
 
 let component: ReturnType<typeof mount> | undefined;
@@ -119,6 +120,89 @@ it("opens a copied message link with its target hidden by saved filters", async 
   router.replaceParams({ ...router.params, call: "0", tool_use_id: "call-1" });
   await flushEffects();
   expect(scroll).toHaveBeenCalledWith(1, "session-1", { index: 0, toolUseId: "call-1" });
+});
+
+it("selects the final ordinal for msg=last only after the target session loads", async () => {
+  stubAppDependencies();
+  vi.spyOn(sessions, "load").mockResolvedValue();
+  vi.spyOn(sessions, "navigateToSession").mockResolvedValue();
+  onTestFinished(() => messages.clear());
+  router.navigateToSession("s1", { msg: "last" });
+  sessions.activeSessionId = "s1";
+  messages.sessionId = "previous";
+  messages.messages = [msg({ session_id: "previous", ordinal: 7 })];
+  component = mount(App, { target: document.body });
+  await flushEffects();
+  expect(ui.selectedOrdinal).toBeNull();
+
+  messages.sessionId = "s1";
+  messages.loading = true;
+  messages.messageCount = 1000;
+  messages.messages = Array.from({ length: 1000 }, (_, ordinal) => msg({ id: ordinal, ordinal }));
+  await flushEffects();
+  expect(ui.selectedOrdinal).toBeNull();
+
+  messages.loadError = "page two failed";
+  messages.loading = false;
+  await flushEffects();
+  expect(ui.selectedOrdinal).toBeNull();
+  expect(ui.pendingScrollOrdinal).not.toBeNull();
+
+  // Retrying the failed load replaces the partial transcript with the full one.
+  messages.loading = true;
+  messages.loadError = null;
+  await flushEffects();
+  messages.messages = Array.from({ length: 1500 }, (_, ordinal) => msg({ id: ordinal, ordinal }));
+  messages.messageCount = 1500;
+  messages.historyComplete = true;
+  messages.loading = false;
+  await flushEffects();
+  expect(ui.selectedOrdinal).toBe(1499);
+});
+
+it("reveals the final ordinal for msg=last from a newest window with a saved filter", async () => {
+  stubAppDependencies();
+  vi.spyOn(sessions, "load").mockResolvedValue();
+  vi.spyOn(sessions, "navigateToSession").mockResolvedValue();
+  onTestFinished(() => {
+    messages.clear();
+    ui.showAllBlocks();
+  });
+  ui.setBlockVisible("assistant", false);
+  router.navigateToSession("s1", { msg: "last" });
+  sessions.activeSessionId = "s1";
+  messages.sessionId = "s1";
+  messages.messages = [msg({ ordinal: 4500 }), msg({ id: 2, ordinal: 5499, role: "assistant" })];
+  messages.historyComplete = false;
+  messages.hasOlder = true;
+  component = mount(App, { target: document.body });
+  await flushEffects();
+  expect(ui.selectedOrdinal).toBe(5499);
+  expect(ui.isBlockVisible("assistant")).toBe(false);
+  expect(ui.linkedMessage).toEqual({ sessionId: "s1", ordinal: 5499 });
+});
+
+it("cancels a pending last-message link when its URL parameter disappears", async () => {
+  stubAppDependencies();
+  vi.spyOn(sessions, "load").mockResolvedValue();
+  vi.spyOn(sessions, "navigateToSession").mockResolvedValue();
+  onTestFinished(() => messages.clear());
+  router.navigateToSession("s1", { msg: "last" });
+  sessions.activeSessionId = "s1";
+  messages.sessionId = "s1";
+  messages.loading = true;
+  component = mount(App, { target: document.body });
+  await flushEffects();
+  expect(ui.selectedOrdinal).toBeNull();
+
+  window.history.replaceState(null, "", "/sessions/s1");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+  await flushEffects();
+  messages.messages = [msg({ ordinal: 0 }), msg({ id: 2, ordinal: 1 })];
+  messages.historyComplete = true;
+  messages.loading = false;
+  await flushEffects();
+  expect(ui.selectedOrdinal).toBeNull();
 });
 
 it("ignores a malformed message ordinal", async () => {
@@ -1698,7 +1782,7 @@ function message(ordinal: number, role: Message["role"], isSystem = false) {
   return {
     kind: "message" as const,
     ordinals: [ordinal],
-    message: { ordinal, role, is_system: isSystem } as Message,
+    message: { ordinal, role, content: "", is_system: isSystem } as Message,
   };
 }
 
@@ -1709,6 +1793,17 @@ describe("findUserPromptOrdinal", () => {
     { kind: "tool-group" as const, ordinals: [3], messages: [], timestamp: "" },
     message(4, "user"),
   ];
+
+  it("skips shell output and tool results stored on the user role, as the prompt picker does", () => {
+    const shell = buildDisplayItems([
+      msg({ ordinal: 0, role: "user", content: "<bash-input>pwd</bash-input>" }),
+      msg({ ordinal: 1, role: "user", content: "<bash-stdout>/demo</bash-stdout>" }),
+      msg({ ordinal: 2, role: "user", source_subtype: "tool_result", content: "output" }),
+      msg({ ordinal: 3, role: "user", content: "Explain the output." }),
+    ]);
+    expect(findUserPromptOrdinal(shell, 0, 1, true)).toBe(3);
+    expect(findUserPromptOrdinal(shell, 3, -1, true)).toBe(0);
+  });
 
   it("moves among visible user messages in chronological order", () => {
     expect(findUserPromptOrdinal(items, 1, 1, true)).toBe(4);
@@ -1726,7 +1821,7 @@ describe("findUserPromptOrdinal", () => {
       kind: "message" as const,
       ordinals: [5, 6],
       skill: { id: 5, ordinal: 5, role: "user", is_system: true } as Message,
-      message: { id: 6, ordinal: 6, role: "user", is_system: false } as Message,
+      message: { id: 6, ordinal: 6, role: "user", content: "", is_system: false } as Message,
     };
     const withSkill = [message(1, "user"), merged, message(9, "user")];
     expect(findUserPromptOrdinal(withSkill, 6, 1, true)).toBe(9);
@@ -1761,7 +1856,7 @@ describe("findUserPromptOrdinal", () => {
 
   it("stops on each empty prompt inside an empty group", () => {
     const empty = (ordinal: number, role: Message["role"]) =>
-      ({ ordinal, role, is_system: false }) as Message;
+      ({ ordinal, role, content: "", is_system: false }) as Message;
     const group = {
       kind: "empty-group" as const,
       ordinals: [2, 3, 4],
