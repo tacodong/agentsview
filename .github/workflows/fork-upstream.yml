@@ -99,6 +99,10 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: oven-sh/setup-bun@v2.2.0
+      # The runner's default Node is older than frontend/package.json allows.
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26.12.1"
       - name: Generate frontend, pricing snapshot and SQLite header
         run: make frontend pricing-snapshot
       - name: Test the fork's packages
@@ -109,7 +113,7 @@ jobs:
           done
           make test TEST_PACKAGES="$packages" TEST_ARGS='-count=1'
       - name: Test the frontend
-        run: make test-frontend TEST_ARGS='--retry=2'
+        run: make test-frontend
       - name: Pack generated sources
         run: |
           tar --exclude=.git --exclude=frontend/node_modules -czf "$RUNNER_TEMP/src.tar.gz" .
