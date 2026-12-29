@@ -12,6 +12,7 @@ import (
 
 	"go.kenn.io/agentsview/internal/db"
 	"go.kenn.io/agentsview/internal/parser"
+	"go.kenn.io/agentsview/internal/secrets"
 	"go.kenn.io/agentsview/internal/stringutil"
 )
 
@@ -490,7 +491,7 @@ func markdownToolFallback(tc *db.ToolCall) string {
 		return ""
 	}
 	if toolName == "Edit" || toolName == "Write" || stringValue(params["command"]) == "strReplace" {
-		if diff := EditDiff(toolName, tc.InputJSON, "", nil); diff != "" {
+		if diff := EditDiff(toolName, tc.InputJSON, "", false); diff != "" {
 			return diff
 		}
 	}
@@ -526,14 +527,15 @@ func markdownToolFallback(tc *db.ToolCall) string {
 	return strings.Join(lines, "\n")
 }
 
-// EditDiff renders an archived edit or write. Redaction precedes truncation.
-func EditDiff(toolName, inputJSON, filePath string, redact func(string) string) string {
+// EditDiff renders an archived edit or write, masking secrets when redact is
+// set. Redaction precedes truncation.
+func EditDiff(toolName, inputJSON, filePath string, redact bool) string {
 	var params map[string]any
 	err := json.Unmarshal([]byte(inputJSON), &params)
 	if err == nil && (toolName == "Edit" || stringValue(params["command"]) == "strReplace") {
 		if diff := stringValue(params["diff"]); diff != "" {
-			if redact != nil {
-				diff = redact(diff)
+			if redact {
+				diff = secrets.RedactDiff(diff)
 			}
 			return capLines(diff, 200)
 		}
@@ -550,8 +552,8 @@ func EditDiff(toolName, inputJSON, filePath string, redact func(string) string) 
 		if filePath != "" {
 			patch = parser.ApplyPatchSection(patch, filePath)
 		}
-		if redact != nil {
-			patch = redact(patch)
+		if redact {
+			patch = secrets.RedactDiff(patch)
 		}
 		return capLines(patch, 200)
 	}
@@ -559,8 +561,8 @@ func EditDiff(toolName, inputJSON, filePath string, redact func(string) string) 
 		return ""
 	}
 	finish := func(text string) string {
-		if redact != nil {
-			text = redact(text)
+		if redact {
+			text = secrets.RedactDiff(text)
 		}
 		return capLines(text, 200)
 	}
@@ -597,8 +599,8 @@ func EditDiff(toolName, inputJSON, filePath string, redact func(string) string) 
 	}
 	if toolName == "Write" {
 		if text := stringValue(params["content"]); text != "" {
-			if redact != nil {
-				text = redact(text)
+			if redact {
+				text = secrets.Redact(text)
 			}
 			allLines := strings.Split(text, "\n")
 			show := allLines
