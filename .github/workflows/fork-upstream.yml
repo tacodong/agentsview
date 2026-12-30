@@ -16,12 +16,12 @@
 # To rebuild main for the same upstream release, run it by hand with revision N.
 #
 # automation-workflow:v1
-# {"owner":"Henry (tacodong)","outcome":"vikunja#289","source":"tacodong/agentsview:.github/workflows/fork-upstream.yml","scheduler":"github-actions","schedule":"23 3 * * *","timezone":"America/Los_Angeles","failure":"GitHub Actions failed-run email to the workflow's last committer","missed_run":{"reason":"no observer covers GitHub Actions schedules on this fork","owner":"Henry (tacodong)","expires":"2027-01-21T00:00:00Z"},"catalogue":{"reason":"xyOps does not discover GitHub Actions schedules","owner":"Henry (tacodong)","expires":"2027-01-21T00:00:00Z"}}
+# {"owner":"Henry (tacodong)","outcome":"vikunja#289","source":"tacodong/agentsview:.github/workflows/fork-upstream.yml","scheduler":"github-actions","schedule":"37 3 * * *","timezone":"America/Los_Angeles","failure":"GitHub Actions failed-run email to the workflow's last committer","missed_run":{"reason":"no observer covers GitHub Actions schedules on this fork","owner":"Henry (tacodong)","expires":"2027-01-21T00:00:00Z"},"catalogue":{"reason":"xyOps does not discover GitHub Actions schedules","owner":"Henry (tacodong)","expires":"2027-01-21T00:00:00Z"}}
 name: Fork upstream sync
 
 on:
   schedule:
-    - cron: '23 3 * * *'
+    - cron: '37 3 * * *'
       timezone: America/Los_Angeles
   workflow_dispatch:
     inputs:
