@@ -14,7 +14,6 @@ import (
 	"go.kenn.io/agentsview/internal/db"
 	"go.kenn.io/agentsview/internal/friction"
 	"go.kenn.io/agentsview/internal/pathutil"
-	"go.kenn.io/agentsview/internal/secrets"
 	"go.kenn.io/agentsview/internal/server"
 )
 
@@ -83,7 +82,7 @@ func newFileCommand() *cobra.Command {
 		out := fileHistoryOutput{Path: resolvedPath, Total: total, EditCount: result.EditCount, HasMore: result.HasMore, Calls: []fileHistoryOutputCall{}}
 		for _, c := range result.Calls {
 			item := fileHistoryOutputCall{FileHistoryCall: c, WebURL: friction.SessionURL(base, c.SessionID, &c.Ordinal)}
-			item.Diff = server.EditDiff(c.Category, c.InputJSON, c.FilePath, secrets.Redact)
+			item.Diff = server.EditDiff(c.Category, c.InputJSON, c.FilePath, true)
 			out.Calls = append(out.Calls, item)
 		}
 		w := cmd.OutOrStdout()
