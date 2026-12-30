@@ -3,14 +3,15 @@
 #
 # Daily: when upstream publishes a release that main does not contain, merge
 # that release into main's code on the fork/sync-candidate branch, test it and
-# build darwin-arm64, linux-amd64 and linux-arm64. Only then move main forward
-# and leave vX.Y.Z-fork.1 as a draft release. A merge conflict fails the run and
-# changes nothing. Upstream's unreleased commits are left alone: the fork runs
+# build linux-amd64 and linux-arm64. Only then move main forward and leave
+# vX.Y.Z-fork.1 as a draft release. A merge conflict fails the run and changes
+# nothing. Upstream's unreleased commits are left alone: the fork runs
 # releases, and tracking them caused conflicts long before they shipped.
 #
-# The draft's Mac build is unsigned. Sign it on the Mac that holds the
-# certificate (Workstation Manager bin/sign-agentsview), replace the assets and
-# then publish. Installing a new fork release stays attended.
+# The draft has no Mac build: GitHub did not give this fork a Mac runner. Build
+# and sign it from this run's src artifact (Workstation Manager
+# bin/build-agentsview-mac), upload the assets and then publish before the
+# artifact expires. Installing a new fork release stays attended.
 #
 # To rebuild main for the same upstream release, run it by hand with revision N.
 #
@@ -99,6 +100,10 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: oven-sh/setup-bun@v2.2.0
+      # The runner's default Node is older than frontend/package.json allows.
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26.12.1"
       - name: Generate frontend, pricing snapshot and SQLite header
         run: make frontend pricing-snapshot
       - name: Test the fork's packages
@@ -117,7 +122,8 @@ jobs:
         with:
           name: src
           path: ${{ runner.temp }}/src.tar.gz
-          retention-days: 3
+          # The Mac build starts from this file when the draft is published.
+          retention-days: 90
 
   build:
     name: Build ${{ matrix.platform }}
@@ -126,21 +132,15 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - platform: darwin_arm64
-            runner: macos-15
-            container: ''
           - platform: linux_amd64
             runner: ubuntu-24.04
-            container: oraclelinux:8
           - platform: linux_arm64
             runner: ubuntu-24.04-arm
-            container: oraclelinux:8
     runs-on: ${{ matrix.runner }}
-    container: ${{ matrix.container }}
+    container: oraclelinux:8
     timeout-minutes: 45
     steps:
       - name: Install the C toolchain
-        if: matrix.container != ''
         run: dnf -y install gcc glibc-devel tar gzip && dnf clean all
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -210,7 +210,7 @@ jobs:
             "Fork build of AgentsView $upstream for tacodong's own machines. Not an upstream release." \
             "" \
             "Upstream $upstream plus the fork's changes on main." \
-            "Assets: darwin-arm64, linux-amd64 and linux-arm64 (built against glibc 2.28), with SHA256SUMS." \
+            "Assets: darwin-arm64 (built separately and added before publishing), linux-amd64 and linux-arm64 (built against glibc 2.28), with SHA256SUMS." \
             "Built by the Fork upstream sync workflow, run $GITHUB_RUN_ID." > notes.md
           gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$SHA" --draft --prerelease \
             --title "v$VERSION" --notes-file notes.md agentsview_*.tar.gz SHA256SUMS
